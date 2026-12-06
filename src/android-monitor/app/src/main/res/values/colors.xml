@@ -1,19 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#0B1220</color>
-    <color name="surface">#141C2E</color>
-    <color name="surface_2">#1E293B</color>
-    <color name="code_bg">#0F172A</color>
-    <color name="border">#334155</color>
+    <color name="bg">#050811</color>
+    <color name="surface">#CC0B1120</color>
+    <color name="surface_solid">#0D1426</color>
+    <color name="surface_2">#16213A</color>
+    <color name="code_bg">#EB060B17</color>
+    <color name="border">#243354</color>
+    <color name="border_accent">#22D3EE</color>
     <color name="text">#F8FAFC</color>
     <color name="muted">#94A3B8</color>
-    <color name="accent">#3B82F6</color>
-    <color name="accent_dark">#1D4ED8</color>
-    <color name="success">#22C55E</color>
-    <color name="danger">#EF4444</color>
+    <color name="accent">#6366F1</color>
+    <color name="accent_cyan">#22D3EE</color>
+    <color name="accent_sky">#0EA5E9</color>
+    <color name="accent_soft">#1E2952</color>
+    <color name="accent_dark">#4F46E5</color>
+    <color name="success">#10B981</color>
+    <color name="danger">#F43F5E</color>
     <color name="warning">#F59E0B</color>
     <color name="black">#000000</color>
     <color name="white">#FFFFFF</color>
-    <color name="overlay">#CC000000</color>
-    <color name="stream_bar">#99000000</color>
+    <color name="overlay">#DE03060E</color>
+    <color name="stream_bar">#EB080E1C</color>
+    <color name="laser_red">#F43F5E</color>
 </resources>

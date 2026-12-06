@@ -42,19 +42,28 @@ public static class VideoFrameCodec
             throw new ProtocolException("Video frame id must be positive.");
         }
 
-        byte[] prefix = new byte[5 + HeaderSize];
-        BinaryPrimitives.WriteInt32BigEndian(prefix, 1 + HeaderSize + frame.Jpeg.Length);
-        prefix[4] = (byte)FrameType.VideoJpeg;
-        Span<byte> header = prefix.AsSpan(5);
-        BinaryPrimitives.WriteInt32BigEndian(header, frame.FrameId);
-        BinaryPrimitives.WriteInt64BigEndian(header[4..], frame.TimestampMs);
-        BinaryPrimitives.WriteUInt16BigEndian(header[12..], (ushort)frame.Width);
-        BinaryPrimitives.WriteUInt16BigEndian(header[14..], (ushort)frame.Height);
-        header[16] = (byte)frame.Quality;
+        int totalFrameBytes = 5 + HeaderSize + frame.Jpeg.Length;
+        byte[] packet = System.Buffers.ArrayPool<byte>.Shared.Rent(totalFrameBytes);
+        try
+        {
+            Span<byte> span = packet.AsSpan(0, totalFrameBytes);
+            BinaryPrimitives.WriteInt32BigEndian(span, 1 + HeaderSize + frame.Jpeg.Length);
+            span[4] = (byte)FrameType.VideoJpeg;
+            Span<byte> header = span[5..];
+            BinaryPrimitives.WriteInt32BigEndian(header, frame.FrameId);
+            BinaryPrimitives.WriteInt64BigEndian(header[4..], frame.TimestampMs);
+            BinaryPrimitives.WriteUInt16BigEndian(header[12..], (ushort)frame.Width);
+            BinaryPrimitives.WriteUInt16BigEndian(header[14..], (ushort)frame.Height);
+            header[16] = (byte)frame.Quality;
+            frame.Jpeg.CopyTo(span[(5 + HeaderSize)..]);
 
-        await stream.WriteAsync(prefix, cancellationToken).ConfigureAwait(false);
-        await stream.WriteAsync(frame.Jpeg, cancellationToken).ConfigureAwait(false);
-        await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+            await stream.WriteAsync(packet.AsMemory(0, totalFrameBytes), cancellationToken).ConfigureAwait(false);
+            await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            System.Buffers.ArrayPool<byte>.Shared.Return(packet);
+        }
     }
 
     public static JpegFrame Parse(ReadOnlySpan<byte> payload)

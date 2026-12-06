@@ -1,8 +1,12 @@
 package uz.openinteractive.share
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.Outline
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.wifi.WifiManager
@@ -12,8 +16,11 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.view.View
+import android.view.ViewOutlineProvider
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.ImageView
+import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -25,7 +32,9 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import java.net.Inet4Address
 import java.net.NetworkInterface
+import java.text.SimpleDateFormat
 import java.util.Collections
+import java.util.Date
 import java.util.Locale
 import uz.openinteractive.share.net.DiscoveryResponder
 import uz.openinteractive.share.protocol.DiscoveryState
@@ -35,51 +44,75 @@ import uz.openinteractive.share.protocol.SessionEndReason
 import uz.openinteractive.share.protocol.VideoFrame
 import uz.openinteractive.share.session.MonitorSessionController
 import uz.openinteractive.share.session.MonitorState
+import uz.openinteractive.share.ui.LaserOverlayView
+import uz.openinteractive.share.ui.SketchPadView
 import uz.openinteractive.share.ui.VideoStreamDecoder
 import uz.openinteractive.share.ui.VideoTouchView
 
 /**
- * Monitor presentation layer: renders connection state and session statistics
- * and forwards user intent. All connection decisions live in
- * [MonitorSessionController], all decoding in [VideoStreamDecoder]; this class
- * owns neither sockets nor threads beyond the UI ticker.
+ * Monitor presentation layer: renders standby showcase, pairing approval,
+ * unobtrusive fullscreen video stream, and optional smartboard extras.
  */
 class MainActivity : AppCompatActivity(), MonitorSessionController.Listener, VideoStreamDecoder.Listener {
 
     private lateinit var controller: MonitorSessionController
     private lateinit var decoder: VideoStreamDecoder
 
+    private lateinit var idleContainer: View
     private lateinit var idleScroll: ScrollView
-    private lateinit var streamPanel: View
-    private lateinit var approvalOverlay: View
+    private lateinit var sketchPanel: View
+    private lateinit var sketchPad: SketchPadView
+    private lateinit var tabStandbyButton: Button
+    private lateinit var tabSketchButton: Button
+    private lateinit var heroIllustrationCard: View
+    private lateinit var pairingIllustration: ImageView
+    private lateinit var dateText: TextView
     private lateinit var pairingCode: TextView
+    private lateinit var codeProgressBar: ProgressBar
     private lateinit var countdown: TextView
     private lateinit var inlineStatus: TextView
     private lateinit var networkStatus: TextView
     private lateinit var deviceInfo: TextView
-    private lateinit var approvalMessage: TextView
+
+    private lateinit var streamPanel: View
+    private lateinit var streamControlsBar: View
+    private lateinit var topRevealEdge: View
     private lateinit var streamStatus: TextView
-    private lateinit var streamDiagnostics: TextView
     private lateinit var videoView: VideoTouchView
+    private lateinit var laserView: LaserOverlayView
+    private lateinit var laserToggleButton: Button
+
+    private lateinit var approvalOverlay: View
+    private lateinit var approvalMessage: TextView
 
     private val handler = Handler(Looper.getMainLooper())
+    private val dateFormatter = SimpleDateFormat("EEEE, dd MMM", Locale.forLanguageTag("uz-Latn-UZ"))
 
     private var destroyed = false
     private var lastCode = ""
+    private var currentPcName = ""
     private var tlsProtocol = ""
-    private var tlsCipher = ""
     private var lastVideoWidth = 0
     private var lastVideoHeight = 0
     private var lastStatsAt = 0L
     private var lastTouchErrorAt = 0L
     private var lastDecodedFrames = 0L
     private var lastReceivedBytes = 0L
+    private var lastFps = 0.0
     private var frameAgeMs = -1L
     private var renderDelayMs = -1L
+    private var laserEnabled = false
     private var multicastLock: WifiManager.MulticastLock? = null
 
     private companion object {
         const val STATS_TAG = "OIS-Stats"
+        const val CONTROLS_AUTO_HIDE_MS = 2800L
+    }
+
+    private val hideControlsRunnable = Runnable {
+        if (!destroyed && controller.isStreaming) {
+            hideStreamControls()
+        }
     }
 
     private val codeTicker = object : Runnable {
@@ -88,6 +121,7 @@ class MainActivity : AppCompatActivity(), MonitorSessionController.Listener, Vid
                 return
             }
             refreshCodeUi()
+            dateText.text = dateFormatter.format(Date())
             handler.postDelayed(this, 500)
         }
     }
@@ -98,8 +132,13 @@ class MainActivity : AppCompatActivity(), MonitorSessionController.Listener, Vid
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         bindViews()
+        applyRoundedCorners(heroIllustrationCard, 22f)
+        applyRoundedCorners(pairingIllustration, 21f)
 
         decoder = VideoStreamDecoder(handler, this)
+        videoView.onBitmapRetired = { bmp -> decoder.recycleBitmap(bmp) }
+        videoView.onThreeFingerTap = { revealControlsTemporarily() }
+        laserView.onThreeFingerTap = { revealControlsTemporarily() }
 
         controller = MonitorSessionController(
             context = applicationContext,
@@ -130,29 +169,96 @@ class MainActivity : AppCompatActivity(), MonitorSessionController.Listener, Vid
             }
         }
 
+        setupStandbyActions()
+        setupStreamControlActions()
+        setupApprovalAndBackActions()
+
+        acquireMulticastLock()
+        updateNetworkUi()
+        refreshCodeUi()
+        controller.start()
+        handler.post(codeTicker)
+    }
+
+    private fun setupStandbyActions() {
+        tabStandbyButton.setOnClickListener { switchIdleTab(showSketch = false) }
+        tabSketchButton.setOnClickListener { switchIdleTab(showSketch = true) }
+
+        findViewById<Button>(R.id.copyCodeButton).setOnClickListener {
+            val code = pairingCode.text.toString()
+            if (code.length == 6 && code.all { it.isDigit() }) {
+                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                clipboard?.setPrimaryClip(ClipData.newPlainText("PairingCode", code))
+                Toast.makeText(this, getString(R.string.code_copied, code), Toast.LENGTH_SHORT).show()
+            }
+        }
+
         findViewById<Button>(R.id.refreshCodeButton).setOnClickListener {
             controller.pairing.forceNew()
             refreshCodeUi()
         }
+
+        findViewById<Button>(R.id.clearSketchButton).setOnClickListener {
+            sketchPad.clear()
+        }
+        findViewById<Button>(R.id.penSkyButton).setOnClickListener {
+            sketchPad.setPenColor(Color.parseColor("#22D3EE"))
+        }
+        findViewById<Button>(R.id.penWhiteButton).setOnClickListener {
+            sketchPad.setPenColor(Color.parseColor("#F8FAFC"))
+        }
+        findViewById<Button>(R.id.penAmberButton).setOnClickListener {
+            sketchPad.setPenColor(Color.parseColor("#F59E0B"))
+        }
+        findViewById<Button>(R.id.penGreenButton).setOnClickListener {
+            sketchPad.setPenColor(Color.parseColor("#10B981"))
+        }
+    }
+
+    private fun setupStreamControlActions() {
+        topRevealEdge.setOnClickListener {
+            revealControlsTemporarily()
+        }
+
         findViewById<Button>(R.id.disconnectButton).setOnClickListener {
             inlineStatus.text = getString(R.string.back_to_pairing)
             controller.requestDisconnect()
         }
+
         findViewById<Button>(R.id.rightClickButton).setOnClickListener {
+            revealControlsTemporarily()
             if (controller.isStreaming && !videoView.sendRightClickAtLastPoint()) {
                 showTouchError()
             }
         }
+
+        laserToggleButton.setOnClickListener {
+            setLaserMode(!laserEnabled)
+            revealControlsTemporarily()
+            Toast.makeText(
+                this,
+                if (laserEnabled) R.string.laser_enabled else R.string.laser_disabled,
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    private fun setupApprovalAndBackActions() {
         findViewById<Button>(R.id.acceptButton).setOnClickListener {
             inlineStatus.text = getString(R.string.pairing_accepted)
             controller.acceptPendingApproval()
         }
-        findViewById<Button>(R.id.rejectButton).setOnClickListener { controller.rejectPending("rejected") }
+        findViewById<Button>(R.id.rejectButton).setOnClickListener {
+            controller.rejectPending("rejected")
+        }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when {
                     controller.isAwaitingApproval -> controller.rejectPending("rejected")
+                    controller.isStreaming && streamControlsBar.visibility != View.VISIBLE -> {
+                        revealControlsTemporarily()
+                    }
                     controller.currentState != MonitorState.IDLE -> {
                         inlineStatus.text = getString(R.string.back_to_pairing)
                         controller.requestDisconnect()
@@ -164,12 +270,6 @@ class MainActivity : AppCompatActivity(), MonitorSessionController.Listener, Vid
                 }
             }
         })
-
-        acquireMulticastLock()
-        updateNetworkUi()
-        refreshCodeUi()
-        controller.start()
-        handler.post(codeTicker)
     }
 
     override fun onResume() {
@@ -243,30 +343,37 @@ class MainActivity : AppCompatActivity(), MonitorSessionController.Listener, Vid
     }
 
     override fun onStreamingStarted(pcName: String, tlsVersion: String, cipherSuite: String) {
+        currentPcName = pcName
         tlsProtocol = tlsVersion
-        tlsCipher = cipherSuite
         lastVideoWidth = 0
         lastVideoHeight = 0
+        lastFps = 0.0
         lastStatsAt = SystemClock.elapsedRealtime()
         lastDecodedFrames = 0
         lastReceivedBytes = 0
         decoder.reset()
-        idleScroll.visibility = View.GONE
+        setLaserMode(false)
+
+        idleContainer.visibility = View.GONE
         streamPanel.visibility = View.VISIBLE
         streamStatus.text = getString(R.string.streaming_status, pcName)
-        streamDiagnostics.text = getString(R.string.diagnostics_waiting)
         applyStreamingWindowMode(true)
+        revealControlsTemporarily()
+        Toast.makeText(this, R.string.controls_hint_toast, Toast.LENGTH_SHORT).show()
     }
 
     override fun onSessionClosed(reason: SessionEndReason, detail: String?, wasStreaming: Boolean) {
+        handler.removeCallbacks(hideControlsRunnable)
         decoder.reset()
         videoView.clearFrame()
+        setLaserMode(false)
+        streamControlsBar.visibility = View.GONE
         streamPanel.visibility = View.GONE
-        idleScroll.visibility = View.VISIBLE
+        idleContainer.visibility = View.VISIBLE
         applyStreamingWindowMode(false)
         refreshCodeUi()
         tlsProtocol = ""
-        tlsCipher = ""
+        currentPcName = ""
         lastStatsAt = 0L
 
         val message = describeSessionEnd(reason, detail)
@@ -294,14 +401,10 @@ class MainActivity : AppCompatActivity(), MonitorSessionController.Listener, Vid
         transportAgeMs: Long
     ) {
         if (destroyed || !controller.isStreaming) {
-            if (!bitmap.isRecycled) {
-                bitmap.recycle()
-            }
+            decoder.recycleBitmap(bitmap)
             return
         }
 
-        // Monitor-side pipeline delay (queue + decode + main-thread wait) with a
-        // single clock, and the PC-to-monitor part of the frame age.
         renderDelayMs = (SystemClock.elapsedRealtime() - arrivedAtMs).coerceIn(0L, 60_000L)
         frameAgeMs = transportAgeMs
 
@@ -319,18 +422,106 @@ class MainActivity : AppCompatActivity(), MonitorSessionController.Listener, Vid
     // ---- UI helpers ---------------------------------------------------------
 
     private fun bindViews() {
+        idleContainer = findViewById(R.id.idleContainer)
         idleScroll = findViewById(R.id.idleScroll)
-        streamPanel = findViewById(R.id.streamPanel)
-        approvalOverlay = findViewById(R.id.approvalOverlay)
+        sketchPanel = findViewById(R.id.sketchPanel)
+        sketchPad = findViewById(R.id.sketchPad)
+        tabStandbyButton = findViewById(R.id.tabStandbyButton)
+        tabSketchButton = findViewById(R.id.tabSketchButton)
+        heroIllustrationCard = findViewById(R.id.heroIllustrationCard)
+        pairingIllustration = findViewById(R.id.pairingIllustration)
+        dateText = findViewById(R.id.dateText)
         pairingCode = findViewById(R.id.pairingCode)
+        codeProgressBar = findViewById(R.id.codeProgressBar)
         countdown = findViewById(R.id.countdown)
         inlineStatus = findViewById(R.id.inlineStatus)
         networkStatus = findViewById(R.id.networkStatus)
         deviceInfo = findViewById(R.id.deviceInfo)
-        approvalMessage = findViewById(R.id.approvalMessage)
+
+        streamPanel = findViewById(R.id.streamPanel)
+        streamControlsBar = findViewById(R.id.streamControlsBar)
+        topRevealEdge = findViewById(R.id.topRevealEdge)
         streamStatus = findViewById(R.id.streamStatus)
-        streamDiagnostics = findViewById(R.id.streamDiagnostics)
         videoView = findViewById(R.id.videoView)
+        laserView = findViewById(R.id.laserView)
+        laserToggleButton = findViewById(R.id.laserToggleButton)
+
+        approvalOverlay = findViewById(R.id.approvalOverlay)
+        approvalMessage = findViewById(R.id.approvalMessage)
+    }
+
+    private fun switchIdleTab(showSketch: Boolean) {
+        idleScroll.visibility = if (showSketch) View.GONE else View.VISIBLE
+        sketchPanel.visibility = if (showSketch) View.VISIBLE else View.GONE
+
+        val activeText = ContextCompat.getColor(this, R.color.white)
+        val inactiveText = ContextCompat.getColor(this, R.color.muted)
+
+        tabStandbyButton.backgroundTintList = null
+        tabSketchButton.backgroundTintList = null
+        if (showSketch) {
+            tabStandbyButton.setBackgroundColor(Color.TRANSPARENT)
+            tabStandbyButton.setTextColor(inactiveText)
+            tabSketchButton.setBackgroundResource(R.drawable.bg_tab_active)
+            tabSketchButton.setTextColor(activeText)
+        } else {
+            tabStandbyButton.setBackgroundResource(R.drawable.bg_tab_active)
+            tabStandbyButton.setTextColor(activeText)
+            tabSketchButton.setBackgroundColor(Color.TRANSPARENT)
+            tabSketchButton.setTextColor(inactiveText)
+        }
+    }
+
+    private fun setLaserMode(enabled: Boolean) {
+        laserEnabled = enabled
+        laserView.visibility = if (enabled) View.VISIBLE else View.GONE
+        if (!enabled) {
+            laserView.clearTrail()
+        }
+        laserToggleButton.backgroundTintList = null
+        laserToggleButton.setBackgroundResource(
+            if (enabled) R.drawable.bg_btn_danger else R.drawable.bg_btn_secondary
+        )
+    }
+
+    private fun revealControlsTemporarily() {
+        if (!controller.isStreaming) {
+            return
+        }
+        handler.removeCallbacks(hideControlsRunnable)
+        if (streamControlsBar.visibility != View.VISIBLE) {
+            streamControlsBar.alpha = 0f
+            streamControlsBar.visibility = View.VISIBLE
+            streamControlsBar.animate().alpha(1f).setDuration(180L).start()
+        } else {
+            streamControlsBar.alpha = 1f
+        }
+        handler.postDelayed(hideControlsRunnable, CONTROLS_AUTO_HIDE_MS)
+    }
+
+    private fun hideStreamControls() {
+        if (streamControlsBar.visibility != View.VISIBLE) {
+            return
+        }
+        streamControlsBar.animate()
+            .alpha(0f)
+            .setDuration(220L)
+            .withEndAction {
+                if (!destroyed && controller.isStreaming) {
+                    streamControlsBar.visibility = View.GONE
+                }
+            }
+            .start()
+    }
+
+    private fun applyRoundedCorners(view: View, radiusDp: Float) {
+        val radiusPx = radiusDp * resources.displayMetrics.density
+        view.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(target: View, outline: Outline) {
+                outline.setRoundRect(0, 0, target.width, target.height, radiusPx)
+            }
+        }
+        view.clipToOutline = true
     }
 
     private fun describePairRejection(reason: String): String = when (reason) {
@@ -343,26 +534,23 @@ class MainActivity : AppCompatActivity(), MonitorSessionController.Listener, Vid
         else -> getString(R.string.pairing_failed)
     }
 
-    private fun describeSessionEnd(reason: SessionEndReason, detail: String?): String {
-        val base = when (reason) {
-            SessionEndReason.USER_DISCONNECT -> getString(R.string.session_end_user)
-            SessionEndReason.PEER_DISCONNECT -> getString(R.string.session_end_peer)
-            SessionEndReason.PEER_TIMEOUT -> getString(R.string.session_end_timeout)
-            SessionEndReason.PROTOCOL_ERROR -> getString(
-                R.string.session_end_protocol,
-                detail ?: getString(R.string.unknown_value)
-            )
-            SessionEndReason.TRANSPORT_ERROR -> getString(
-                R.string.session_end_transport,
-                detail ?: getString(R.string.unknown_value)
-            )
-            SessionEndReason.PEER_ERROR -> getString(
-                R.string.session_end_peer_error,
-                detail ?: getString(R.string.unknown_value)
-            )
-            SessionEndReason.APP_CLOSED -> getString(R.string.session_end_app_closed)
-        }
-        return base
+    private fun describeSessionEnd(reason: SessionEndReason, detail: String?): String = when (reason) {
+        SessionEndReason.USER_DISCONNECT -> getString(R.string.session_end_user)
+        SessionEndReason.PEER_DISCONNECT -> getString(R.string.session_end_peer)
+        SessionEndReason.PEER_TIMEOUT -> getString(R.string.session_end_timeout)
+        SessionEndReason.PROTOCOL_ERROR -> getString(
+            R.string.session_end_protocol,
+            detail ?: getString(R.string.unknown_value)
+        )
+        SessionEndReason.TRANSPORT_ERROR -> getString(
+            R.string.session_end_transport,
+            detail ?: getString(R.string.unknown_value)
+        )
+        SessionEndReason.PEER_ERROR -> getString(
+            R.string.session_end_peer_error,
+            detail ?: getString(R.string.unknown_value)
+        )
+        SessionEndReason.APP_CLOSED -> getString(R.string.session_end_app_closed)
     }
 
     private fun refreshCodeUi() {
@@ -377,9 +565,12 @@ class MainActivity : AppCompatActivity(), MonitorSessionController.Listener, Vid
         if (lockedSeconds > 0) {
             countdown.text = getString(R.string.code_locked, lockedSeconds)
             countdown.setTextColor(ContextCompat.getColor(this, R.color.warning))
+            codeProgressBar.progress = 0
         } else {
             val remaining = controller.pairing.remainingMs(now)
             val seconds = (remaining / 1000).coerceAtLeast(0)
+            codeProgressBar.max = (Protocol.PAIRING_CODE_TTL_MS / 1000).toInt()
+            codeProgressBar.progress = seconds.toInt()
             countdown.text = getString(
                 R.string.code_expires,
                 String.format(Locale.US, "%02d:%02d", seconds / 60, seconds % 60)
@@ -411,16 +602,14 @@ class MainActivity : AppCompatActivity(), MonitorSessionController.Listener, Vid
         lastDecodedFrames = decodedFrames
         lastReceivedBytes = receivedBytes
 
-        val fps = frames * 1000.0 / elapsed
+        lastFps = frames * 1000.0 / elapsed
         val mbps = bytes * 8.0 / elapsed / 1000.0
-        // One diagnostic line per statistics window (1 s) while streaming; it
-        // carries no code, token or frame content and helps remote support.
         val statsLine = (
             "fps=%.1f mbps=%.1f size=%dx%d transportAgeMs=%d renderMs=%d received=%d replaced=%d " +
                 "failed=%d badFrames=%d inputFails=%d protocol=%s"
             ).format(
             Locale.US,
-            fps,
+            lastFps,
             mbps,
             lastVideoWidth,
             lastVideoHeight,
@@ -434,20 +623,16 @@ class MainActivity : AppCompatActivity(), MonitorSessionController.Listener, Vid
             if (tlsProtocol.isBlank()) "?" else tlsProtocol
         )
         Log.i(STATS_TAG, statsLine)
-        val fingerprint = controller.identity.fingerprint.take(16)
-        streamDiagnostics.text = getString(
 
-            R.string.diagnostics_format,
-            fps,
-            mbps,
-            lastVideoWidth,
-            lastVideoHeight,
-            if (tlsProtocol.isBlank()) "?" else tlsProtocol,
-            fingerprint,
-            decoder.replacedFrames,
-            frameAgeMs.coerceAtLeast(0),
-            renderDelayMs.coerceAtLeast(0)
-        )
+        if (lastVideoWidth > 0 && lastVideoHeight > 0) {
+            streamStatus.text = getString(
+                R.string.streaming_status_stats,
+                currentPcName.ifBlank { "PC" },
+                lastVideoWidth,
+                lastVideoHeight,
+                lastFps
+            )
+        }
         lastStatsAt = now
     }
 
@@ -513,11 +698,6 @@ class MainActivity : AppCompatActivity(), MonitorSessionController.Listener, Vid
         multicastLock = null
     }
 
-    /**
-     * Orientation/immersive changes are UI-only. On a panel with an unusual
-     * display configuration they may be rejected, and that must never take the
-     * whole application (and the streaming session) down with them.
-     */
     private fun applyStreamingWindowMode(streaming: Boolean) {
         try {
             requestedOrientation = if (streaming) {
@@ -538,9 +718,9 @@ class MainActivity : AppCompatActivity(), MonitorSessionController.Listener, Vid
 
     private fun enterImmersiveMode() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        val controller = WindowInsetsControllerCompat(window, window.decorView)
-        controller.hide(WindowInsetsCompat.Type.systemBars())
-        controller.systemBarsBehavior =
+        val insets = WindowInsetsControllerCompat(window, window.decorView)
+        insets.hide(WindowInsetsCompat.Type.systemBars())
+        insets.systemBarsBehavior =
             WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
     }
 
@@ -549,5 +729,4 @@ class MainActivity : AppCompatActivity(), MonitorSessionController.Listener, Vid
         insets.show(WindowInsetsCompat.Type.systemBars())
         WindowCompat.setDecorFitsSystemWindows(window, true)
     }
-
 }

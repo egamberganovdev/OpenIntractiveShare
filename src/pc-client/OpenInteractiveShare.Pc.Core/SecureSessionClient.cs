@@ -760,7 +760,12 @@ public sealed class SecureSessionClient : IAsyncDisposable
         CloseTransport();
         using var connectCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         connectCts.CancelAfter(timeout);
-        _tcp = new TcpClient { NoDelay = true };
+        _tcp = new TcpClient
+        {
+            NoDelay = true,
+            SendBufferSize = 512 * 1024,
+            ReceiveBufferSize = 256 * 1024
+        };
         try
         {
             await _tcp.ConnectAsync(_options.Host, _options.Port, connectCts.Token).ConfigureAwait(false);

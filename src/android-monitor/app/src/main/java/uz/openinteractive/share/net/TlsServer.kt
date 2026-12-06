@@ -323,6 +323,9 @@ class TlsServer(
 
         try {
             socket.soTimeout = 10_000
+            socket.tcpNoDelay = true
+            socket.receiveBufferSize = 512 * 1024
+            socket.sendBufferSize = 256 * 1024
             socket.configureServer()
             socket.startHandshake()
             socket.soTimeout = 0
@@ -332,8 +335,8 @@ class TlsServer(
                     "tls=${socket.session.protocol} cipher=${socket.session.cipherSuite}"
             )
 
-            val reader = FrameReader(DataInputStream(BufferedInputStream(socket.inputStream)))
-            writer = FrameWriter(DataOutputStream(BufferedOutputStream(socket.outputStream)))
+            val reader = FrameReader(DataInputStream(BufferedInputStream(socket.inputStream, 65536)))
+            writer = FrameWriter(DataOutputStream(BufferedOutputStream(socket.outputStream, 16384)))
 
             val first = reader.readFrame() ?: throw ProtocolException("Pair so'rovi kelmadi.")
             if (first.type != Protocol.FRAME_JSON) {

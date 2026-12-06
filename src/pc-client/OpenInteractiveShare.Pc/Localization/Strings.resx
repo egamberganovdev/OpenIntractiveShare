@@ -112,28 +112,111 @@
     <value>Kadr chastotasi</value>
   </data>
   <data name="QualityHint" xml:space="preserve">
-    <value>Sifat 35–85 oralig'ida avtomatik moslashadi. 60 FPS faqat tarmoq va monitor yetarli bo'lsa tanlanishi kerak.</value>
+    <value>Yuqori aniqlik rejimi piksellanishni yo'qotadi va harakat to'xtaganda 100% tiniq kadr yuboradi.</value>
   </data>
   <data name="QualityFast" xml:space="preserve">
-    <value>Tezkor — 960 px, past sifat</value>
+    <value>Tezkor — 1440 px</value>
   </data>
   <data name="QualityBalanced" xml:space="preserve">
-    <value>Balanslangan — 1280 px</value>
+    <value>Balanslangan — Full HD 1920 px</value>
   </data>
   <data name="QualityHigh" xml:space="preserve">
-    <value>Sifatli — 1920 px</value>
+    <value>Sifatli — 2560 px QHD (tavsiya)</value>
   </data>
   <data name="QualityFullDisplay" xml:space="preserve">
-    <value>To'liq displey o'lchami</value>
+    <value>Ultra — Asl 4K / displey o'lchami</value>
   </data>
   <data name="QualityBalancedFallback" xml:space="preserve">
-    <value>Balanslangan</value>
+    <value>2560 px QHD</value>
   </data>
   <data name="Fps30Option" xml:space="preserve">
-    <value>30 FPS (tavsiya)</value>
+    <value>30 FPS (tejamkor)</value>
   </data>
   <data name="Fps60Option" xml:space="preserve">
-    <value>60 FPS (tajriba)</value>
+    <value>60 FPS (tavsiya)</value>
+  </data>
+
+  <!-- Redesigned pre-connect, source picker and share-only view -->
+  <data name="PreConnectHeroTitle" xml:space="preserve">
+    <value>Ekranni tez va tiniq ulashing</value>
+  </data>
+  <data name="PreConnectHeroBody" xml:space="preserve">
+    <value>Monitorni tanlang, 6 xonali kodni kiriting va faqat kerakli oyna yoki to'liq ekranni Full HD 60 FPS sifatida uzating.</value>
+  </data>
+  <data name="PreConnectFeatureSharp" xml:space="preserve">
+    <value>Tiniq Full HD · 60 FPS</value>
+  </data>
+  <data name="PreConnectFeatureWindow" xml:space="preserve">
+    <value>Alohida oyna yoki ekran</value>
+  </data>
+  <data name="PreConnectFeaturePrivate" xml:space="preserve">
+    <value>Mahalliy TLS · Bulutsiz</value>
+  </data>
+  <data name="ManualAddressToggle" xml:space="preserve">
+    <value>Qo'lda IP / port kiritish</value>
+  </data>
+  <data name="SectionQuickConnect" xml:space="preserve">
+    <value>Monitorni tanlang va ulaning</value>
+  </data>
+  <data name="PickerTitle" xml:space="preserve">
+    <value>Qaysi oynani ulashasiz?</value>
+  </data>
+  <data name="PickerSubtitle" xml:space="preserve">
+    <value>To'liq displey yoki hozir ochiq turgan dastur / brauzer oynasini tanlang.</value>
+  </data>
+  <data name="PickerFilterAll" xml:space="preserve">
+    <value>Barchasi</value>
+  </data>
+  <data name="PickerFilterDisplays" xml:space="preserve">
+    <value>To'liq ekran</value>
+  </data>
+  <data name="PickerFilterWindows" xml:space="preserve">
+    <value>Ochiq oynalar</value>
+  </data>
+  <data name="PickerRefreshWindows" xml:space="preserve">
+    <value>Yangilash</value>
+  </data>
+  <data name="PickerNoWindows" xml:space="preserve">
+    <value>Mos ochiq oyna topilmadi. «Yangilash» tugmasini bosing yoki to'liq ekranni tanlang.</value>
+  </data>
+  <data name="PickerStartShare" xml:space="preserve">
+    <value>Uzatishni boshlash</value>
+  </data>
+  <data name="PickerApplySwitch" xml:space="preserve">
+    <value>Almashtirish</value>
+  </data>
+  <data name="PickerCancel" xml:space="preserve">
+    <value>Bekor qilish</value>
+  </data>
+  <data name="SourceBadgeDisplay" xml:space="preserve">
+    <value>TO'LIQ EKRAN</value>
+  </data>
+  <data name="SourceBadgeBrowser" xml:space="preserve">
+    <value>BRAUZER</value>
+  </data>
+  <data name="SourceBadgeWindow" xml:space="preserve">
+    <value>DASTUR OYNASI</value>
+  </data>
+  <data name="SourceDisplaySubtitle" xml:space="preserve">
+    <value>Butun displey · {0}×{1}</value>
+  </data>
+  <data name="SourceWindowSubtitle" xml:space="preserve">
+    <value>{0} · {1}×{2}</value>
+  </data>
+  <data name="ActiveShareBadge" xml:space="preserve">
+    <value>JONLI UZATISH</value>
+  </data>
+  <data name="SwitchSourceButton" xml:space="preserve">
+    <value>Oynani almashtirish</value>
+  </data>
+  <data name="PreviewWaitingText" xml:space="preserve">
+    <value>Tasvir oqimi tayyorlanmoqda…</value>
+  </data>
+  <data name="ActiveStatsFormat" xml:space="preserve">
+    <value>{0} FPS · {1} ms · {2}×{3} · {4}</value>
+  </data>
+  <data name="ActiveStatsNoRttFormat" xml:space="preserve">
+    <value>{0} FPS · — ms · {1}×{2} · {3}</value>
   </data>
 
   <!-- Privacy -->
@@ -145,6 +228,9 @@
   </data>
   <data name="PrivacyNoInboundPort" xml:space="preserve">
     <value>Windows'da kiruvchi port ochilmaydi: PC monitorning TLS serveriga chiquvchi mijoz sifatida ulanadi.</value>
+  </data>
+  <data name="PrivacyShortNote" xml:space="preserve">
+    <value>Mahalliy TLS shifrlash · Monitorda tasdiqlashdan so'ng ulanadi</value>
   </data>
 
   <!-- Session state card -->

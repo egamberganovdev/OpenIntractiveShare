@@ -9,6 +9,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using OpenInteractiveShare.Pc.Core;
 using OpenInteractiveShare.Pc.Localization;
@@ -19,17 +20,31 @@ namespace OpenInteractiveShare.Pc;
 
 public partial class MainWindow : Window
 {
+    private enum SourceFilterMode
+    {
+        All,
+        DisplaysOnly,
+        WindowsOnly
+    }
+
     private readonly ObservableCollection<DiscoveredMonitor> _monitors = [];
-    private readonly ObservableCollection<string> _logs = [];
+    private readonly ObservableCollection<CaptureSourceOption> _visibleSources = [];
     private readonly DiscoveryClient _discoveryClient = new();
     private readonly DispatcherTimer _diagnosticsTimer;
+
+    private IReadOnlyList<CaptureSourceOption> _allSources = [];
+    private SourceFilterMode _filterMode = SourceFilterMode.All;
+    private bool _pickerSwitchingLive;
 
     private SecureSessionClient? _session;
     private CancellationTokenSource? _connectCts;
     private Task? _connectTask;
     private ScreenCaptureLoop? _capture;
     private RemoteInputController? _input;
+    private CaptureSourceOption? _activeSource;
+    private string _activeMonitorName = string.Empty;
     private long _sessionStartedTimestamp;
+    private int _previewDecoding;
     private bool _busy;
     private bool _discovering;
     private bool _disconnectInProgress;
@@ -42,7 +57,7 @@ public partial class MainWindow : Window
         InitializeComponent();
 
         MonitorList.ItemsSource = _monitors;
-        LogList.ItemsSource = _logs;
+        SourceListBox.ItemsSource = _visibleSources;
 
         _diagnosticsTimer = new DispatcherTimer(DispatcherPriority.Background)
         {
@@ -50,46 +65,25 @@ public partial class MainWindow : Window
         };
         _diagnosticsTimer.Tick += (_, _) => UpdateDiagnostics();
 
-        LoadDisplays();
         LoadQualityOptions();
         LoadFpsOptions();
         UpdateControlStates();
-        SetState(Strings.Get("ConnectionStateIdleBadge"), Strings.Get("ConnectionStateIdleHeadline"),
-            Strings.Get("ConnectionStateIdleDetail"), "Surface2Brush");
+        SetState(
+            Strings.Get("ConnectionStateIdleBadge"),
+            Strings.Get("ConnectionStateIdleHeadline"),
+            Strings.Get("ConnectionStateIdleDetail"),
+            "Surface2Brush");
     }
 
     private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
-        AddLog(Strings.Get("LogAppStarted"));
         try
         {
             await RefreshMonitorsAsync();
         }
-        catch (Exception ex)
+        catch
         {
-            AddLog(Strings.Format("LogDiscoveryUnexpectedError", ex.GetType().Name, ex.Message));
-        }
-    }
-
-    private void LoadDisplays()
-    {
-        try
-        {
-            IReadOnlyList<DisplayInfo> displays = DisplayEnumerator.GetDisplays();
-            DisplayComboBox.ItemsSource = displays;
-            if (displays.Count > 0)
-            {
-                DisplayComboBox.SelectedIndex = 0;
-                AddLog(Strings.Format("LogDisplaysDetected", displays.Count));
-            }
-            else
-            {
-                AddLog(Strings.Get("LogNoDisplays"));
-            }
-        }
-        catch (Exception ex)
-        {
-            AddLog(Strings.Format("LogDisplayEnumerationError", ex.GetType().Name, ex.Message));
+            // Status text handles discovery failure gracefully.
         }
     }
 
@@ -97,12 +91,12 @@ public partial class MainWindow : Window
     {
         QualityComboBox.ItemsSource = new[]
         {
-            new QualityOption(Strings.Get("QualityFast"), 960, 55, 30, 70),
-            new QualityOption(Strings.Get("QualityBalanced"), 1280, 65, 40, 82),
-            new QualityOption(Strings.Get("QualityHigh"), 1920, 72, 45, 88),
-            new QualityOption(Strings.Get("QualityFullDisplay"), ProtocolConstants.MaxFrameDimension, 75, 50, 90)
+            new QualityOption(Strings.Get("QualityFast"), 1440, 82, 68, 90),
+            new QualityOption(Strings.Get("QualityBalanced"), 1920, 88, 78, 95),
+            new QualityOption(Strings.Get("QualityHigh"), 2560, 92, 82, 97),
+            new QualityOption(Strings.Get("QualityFullDisplay"), ProtocolConstants.MaxFrameDimension, 94, 86, 98)
         };
-        QualityComboBox.SelectedIndex = 1;
+        QualityComboBox.SelectedIndex = 2; // Default: Sharp 2560 px QHD / Full HD native
     }
 
     private void LoadFpsOptions()
@@ -112,7 +106,7 @@ public partial class MainWindow : Window
             new FpsChoice(Strings.Get("Fps30Option"), 30),
             new FpsChoice(Strings.Get("Fps60Option"), 60)
         };
-        FpsComboBox.SelectedIndex = 0;
+        FpsComboBox.SelectedIndex = 1; // Default: Smooth 60 FPS
     }
 
     private async void RefreshButton_Click(object sender, RoutedEventArgs e)
@@ -150,7 +144,6 @@ public partial class MainWindow : Window
                 DiscoveryStatusText.Text = string.IsNullOrWhiteSpace(_discoveryClient.LastError)
                     ? Strings.Get("DiscoveryNotFound")
                     : Strings.Format("DiscoveryNotFoundWithError", _discoveryClient.LastError);
-                AddLog(Strings.Get("LogDiscoveryNoMonitor"));
                 return;
             }
 
@@ -160,16 +153,10 @@ public partial class MainWindow : Window
                 ?? _monitors.FirstOrDefault(m => m.ProtocolVersion == ProtocolConstants.Version)
                 ?? _monitors[0];
             MonitorList.SelectedItem = pick;
-
-            foreach (DiscoveredMonitor monitor in found)
-            {
-                AddLog(Strings.Format("LogDiscoveryMonitor", monitor.Name, monitor.Endpoint, monitor.Status));
-            }
         }
         catch (Exception ex)
         {
             DiscoveryStatusText.Text = Strings.Format("DiscoverySearchError", ex.Message);
-            AddLog(Strings.Format("LogDiscoveryError", ex.GetType().Name, ex.Message));
         }
         finally
         {
@@ -188,7 +175,6 @@ public partial class MainWindow : Window
 
         HostTextBox.Text = monitor.Host;
         PortTextBox.Text = monitor.Port.ToString();
-        AddLog(Strings.Format("LogMonitorSelected", monitor.Name, monitor.Endpoint));
 
         if (monitor.ProtocolVersion != ProtocolConstants.Version)
         {
@@ -224,14 +210,185 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void ConnectButton_Click(object sender, RoutedEventArgs e)
+    private void ConnectButton_Click(object sender, RoutedEventArgs e)
     {
         if (_busy || _session is not null || _closing)
         {
             return;
         }
 
-        Task task = ConnectAsync();
+        if (!TryValidateConnectionTarget(out _, out _, out _))
+        {
+            return;
+        }
+
+        OpenSourcePicker(switchingLive: false);
+    }
+
+    private void SwitchSourceButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_session is null || _capture is null || _closing)
+        {
+            return;
+        }
+
+        OpenSourcePicker(switchingLive: true);
+    }
+
+    private void OpenSourcePicker(bool switchingLive)
+    {
+        _pickerSwitchingLive = switchingLive;
+        PickerQualityBar.Visibility = switchingLive ? Visibility.Collapsed : Visibility.Visible;
+        PickerConfirmButton.Content = switchingLive
+            ? Strings.Get("PickerApplySwitch")
+            : Strings.Get("PickerStartShare");
+        _filterMode = SourceFilterMode.All;
+        ReloadCaptureSources();
+        SourcePickerOverlay.Visibility = Visibility.Visible;
+    }
+
+    private void ReloadCaptureSources()
+    {
+        string? previousId = (SourceListBox.SelectedItem as CaptureSourceOption)?.Id ?? _activeSource?.Id;
+        _allSources = WindowEnumerator.GetAllSources();
+        ApplySourceFilter(previousId);
+    }
+
+    private void ApplySourceFilter(string? preferredId = null)
+    {
+        _visibleSources.Clear();
+        IEnumerable<CaptureSourceOption> filtered = _filterMode switch
+        {
+            SourceFilterMode.DisplaysOnly => _allSources.Where(s => s.Kind == CaptureSourceKind.Display),
+            SourceFilterMode.WindowsOnly => _allSources.Where(s => s.Kind != CaptureSourceKind.Display),
+            _ => _allSources
+        };
+
+        foreach (CaptureSourceOption item in filtered)
+        {
+            _visibleSources.Add(item);
+        }
+
+        UpdateFilterButtonVisuals();
+        EmptySourcesText.Visibility = _visibleSources.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        CaptureSourceOption? selected =
+            (preferredId is not null ? _visibleSources.FirstOrDefault(s => s.Id == preferredId) : null)
+            ?? _visibleSources.FirstOrDefault();
+        SourceListBox.SelectedItem = selected;
+        PickerConfirmButton.IsEnabled = selected is not null;
+    }
+
+    private void UpdateFilterButtonVisuals()
+    {
+        SetFilterHighlight(FilterAllButton, _filterMode == SourceFilterMode.All);
+        SetFilterHighlight(FilterDisplaysButton, _filterMode == SourceFilterMode.DisplaysOnly);
+        SetFilterHighlight(FilterWindowsButton, _filterMode == SourceFilterMode.WindowsOnly);
+    }
+
+    private void SetFilterHighlight(System.Windows.Controls.Button button, bool active)
+    {
+        string bgKey = active ? "PrimaryGradientBrush" : "";
+        string fgKey = active ? "TextBrush" : "MutedBrush";
+
+        if (!string.IsNullOrEmpty(bgKey) &&
+            System.Windows.Application.Current.TryFindResource(bgKey) is System.Windows.Media.Brush activeBg)
+        {
+            button.Background = activeBg;
+        }
+        else
+        {
+            button.Background = System.Windows.Media.Brushes.Transparent;
+        }
+
+        if (System.Windows.Application.Current.TryFindResource(fgKey) is System.Windows.Media.Brush fg)
+        {
+            button.Foreground = fg;
+        }
+    }
+
+    private void FilterAllButton_Click(object sender, RoutedEventArgs e)
+    {
+        _filterMode = SourceFilterMode.All;
+        ApplySourceFilter();
+    }
+
+    private void FilterDisplaysButton_Click(object sender, RoutedEventArgs e)
+    {
+        _filterMode = SourceFilterMode.DisplaysOnly;
+        ApplySourceFilter();
+    }
+
+    private void FilterWindowsButton_Click(object sender, RoutedEventArgs e)
+    {
+        _filterMode = SourceFilterMode.WindowsOnly;
+        ApplySourceFilter();
+    }
+
+    private void RefreshSourcesButton_Click(object sender, RoutedEventArgs e)
+    {
+        ReloadCaptureSources();
+    }
+
+    private void SourceListBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        PickerConfirmButton.IsEnabled = SourceListBox.SelectedItem is CaptureSourceOption;
+    }
+
+    private async void SourceListBox_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (SourceListBox.SelectedItem is CaptureSourceOption)
+        {
+            await ConfirmSourceSelectionAsync();
+        }
+    }
+
+    private void PickerCancelButton_Click(object sender, RoutedEventArgs e)
+    {
+        SourcePickerOverlay.Visibility = Visibility.Collapsed;
+    }
+
+    private async void PickerConfirmButton_Click(object sender, RoutedEventArgs e)
+    {
+        await ConfirmSourceSelectionAsync();
+    }
+
+    private async Task ConfirmSourceSelectionAsync()
+    {
+        if (SourceListBox.SelectedItem is not CaptureSourceOption chosen)
+        {
+            return;
+        }
+
+        SourcePickerOverlay.Visibility = Visibility.Collapsed;
+
+        if (_pickerSwitchingLive)
+        {
+            if (_capture is not null)
+            {
+                _activeSource = chosen;
+                DisplayRect liveBounds = chosen.GetLiveBounds();
+                if (liveBounds.IsValid)
+                {
+                    _input?.UpdateBounds(liveBounds);
+                }
+                _capture.UpdateTarget(chosen);
+                UpdateActiveShareHeader();
+            }
+            return;
+        }
+
+        await StartConnectionWithSourceAsync(chosen);
+    }
+
+    private async Task StartConnectionWithSourceAsync(CaptureSourceOption chosen)
+    {
+        if (_busy || _session is not null || _closing)
+        {
+            return;
+        }
+
+        Task task = ConnectAsync(chosen);
         _connectTask = task;
         try
         {
@@ -239,8 +396,13 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            AddLog(Strings.Format("LogConnectTaskUnexpectedError", ex.GetType().Name, ex.Message));
-        }        finally
+            SetState(
+                Strings.Get("ConnectionStateErrorBadge"),
+                Strings.Get("ConnectionStateFailedHeadline"),
+                ex.Message,
+                "DangerBrush");
+        }
+        finally
         {
             if (ReferenceEquals(_connectTask, task))
             {
@@ -249,23 +411,34 @@ public partial class MainWindow : Window
         }
     }
 
-    private async Task ConnectAsync()
+    private async Task ConnectAsync(CaptureSourceOption source)
     {
-        if (!TryReadConnectionInput(
-                out string host,
-                out int port,
-                out DisplayInfo display,
-                out QualityOption quality,
-                out int fps,
-                out string? expectedFingerprint))
+        if (!TryValidateConnectionTarget(out string host, out int port, out string? expectedFingerprint))
         {
             return;
         }
 
+        DisplayRect sourceBounds = source.GetLiveBounds();
+        if (!sourceBounds.IsValid)
+        {
+            SetState(
+                Strings.Get("ConnectionStateErrorBadge"),
+                Strings.Get("ValidationDisplayMissingHeadline"),
+                Strings.Get("ValidationDisplayMissingDetail"),
+                "DangerBrush");
+            return;
+        }
+
+        QualityOption quality = QualityComboBox.SelectedItem as QualityOption
+                                ?? new QualityOption(Strings.Get("QualityBalancedFallback"), 2560, 92, 82, 97);
+        int fps = (FpsComboBox.SelectedItem as FpsChoice)?.Value ?? 60;
+
         SetBusy(true);
-        SetState(Strings.Get("ConnectionStateConnectingBadge"), Strings.Get("ConnectionStateConnectingHeadline"),
-            Strings.Format("ConnectionStateConnectingDetail", host, port), "AccentBrush");
-        AddLog(Strings.Format("LogConnectStarted", host, port, display.Bounds.Width, display.Bounds.Height));
+        SetState(
+            Strings.Get("ConnectionStateConnectingBadge"),
+            Strings.Get("ConnectionStateConnectingHeadline"),
+            Strings.Format("ConnectionStateConnectingDetail", host, port),
+            "AccentBrush");
 
         _connectCts = new CancellationTokenSource();
         var options = new SessionOptions
@@ -276,8 +449,8 @@ public partial class MainWindow : Window
             ExpectedTlsFingerprint = expectedFingerprint,
             PcName = Environment.MachineName,
             PcId = Convert.ToHexString(Guid.NewGuid().ToByteArray()),
-            Width = display.Bounds.Width,
-            Height = display.Bounds.Height,
+            Width = sourceBounds.Width,
+            Height = sourceBounds.Height,
             FpsCap = fps
         };
 
@@ -285,7 +458,6 @@ public partial class MainWindow : Window
         _session = session;
         session.InputReceived += Session_InputReceived;
         session.InputApplyFailed += Session_InputApplyFailed;
-        session.Diagnostics += Session_Diagnostics;
         session.SessionEnded += Session_SessionEnded;
 
         try
@@ -295,51 +467,63 @@ public partial class MainWindow : Window
             if (!result.Accepted)
             {
                 string message = DescribeRejection(result.Reason);
-                AddLog(Strings.Format("LogMonitorRejected", result.Reason ?? Strings.Get("RejectReasonUnspecified")));
                 await CleanupSessionAsync();
-                SetState(Strings.Get("ConnectionStateRejectedBadge"), Strings.Get("ConnectionStateRejectedHeadline"), message, "DangerBrush");
+                SetState(
+                    Strings.Get("ConnectionStateRejectedBadge"),
+                    Strings.Get("ConnectionStateRejectedHeadline"),
+                    message,
+                    "DangerBrush");
                 return;
             }
 
             PairingCodeTextBox.Clear();
-            AddLog(Strings.Format("LogMonitorApproved", result.MonitorName ?? Strings.Get("MonitorFallbackName")));
-            SetState(Strings.Get("ConnectionStateApprovedBadge"), Strings.Get("ConnectionStateApprovedHeadline"),
-                Strings.Get("ConnectionStateApprovedDetail"), "WarningBrush");
+            SetState(
+                Strings.Get("ConnectionStateApprovedBadge"),
+                Strings.Get("ConnectionStateApprovedHeadline"),
+                Strings.Get("ConnectionStateApprovedDetail"),
+                "WarningBrush");
 
-            // The sink maps the physical desktop rectangle of the selected display.
-            _input = new RemoteInputController(new WindowsMouseSink(), display.Bounds);
+            _activeSource = source;
+            _activeMonitorName = result.MonitorName ?? host;
+            _input = new RemoteInputController(new WindowsMouseSink(), sourceBounds);
 
             await session.StartSessionAsync(_connectCts.Token);
 
             _sessionStartedTimestamp = Stopwatch.GetTimestamp();
             _diagnosticsTimer.Start();
-            StartCapture(session, display, quality, fps);
-            ShowActiveSession(session, result.MonitorName ?? host, host, port, display);
+            StartCapture(session, source, quality, fps);
+            ShowActiveShareView();
 
-            SetState(Strings.Get("ConnectionStateActiveBadge"), Strings.Get("ConnectionStateActiveHeadline"),
-                Strings.Format("ConnectionStateActiveDetail", display.Label, result.MonitorName ?? host),
+            SetState(
+                Strings.Get("ConnectionStateActiveBadge"),
+                Strings.Get("ConnectionStateActiveHeadline"),
+                Strings.Format("ConnectionStateActiveDetail", source.Title, _activeMonitorName),
                 "SuccessBrush");
-            AddLog(Strings.Format("LogSessionActive", result.MonitorName ?? host));
         }
         catch (OperationCanceledException) when (_connectCts?.IsCancellationRequested == true)
         {
-            AddLog(Strings.Get("LogConnectCanceled"));
             await CleanupSessionAsync();
             if (!_closing)
             {
-                SetState(Strings.Get("ConnectionStateIdleBadge"), Strings.Get("ConnectionStateCanceledHeadline"),
-                    Strings.Get("ConnectionStateCanceledDetail"), "Surface2Brush");
+                SetState(
+                    Strings.Get("ConnectionStateIdleBadge"),
+                    Strings.Get("ConnectionStateCanceledHeadline"),
+                    Strings.Get("ConnectionStateCanceledDetail"),
+                    "Surface2Brush");
             }
         }
         catch (Exception ex)
         {
             string stage = session.LastStage;
             string detail = DescribeConnectionError(ex, session, expectedFingerprint, stage);
-            AddLog(Strings.Format("LogConnectionErrorStage", stage, ex.GetType().Name, ex.Message));
             await CleanupSessionAsync();
             if (!_closing)
             {
-                SetState(Strings.Get("ConnectionStateErrorBadge"), Strings.Get("ConnectionStateFailedHeadline"), detail, "DangerBrush");
+                SetState(
+                    Strings.Get("ConnectionStateErrorBadge"),
+                    Strings.Get("ConnectionStateFailedHeadline"),
+                    detail,
+                    "DangerBrush");
             }
         }
         finally
@@ -350,26 +534,21 @@ public partial class MainWindow : Window
         }
     }
 
-    private bool TryReadConnectionInput(
+    private bool TryValidateConnectionTarget(
         out string host,
         out int port,
-        out DisplayInfo display,
-        out QualityOption quality,
-        out int fps,
         out string? expectedFingerprint)
     {
         host = HostTextBox.Text.Trim();
         port = ProtocolConstants.TlsPort;
-        display = DisplayComboBox.SelectedItem as DisplayInfo ?? new DisplayInfo(0, "?", new DisplayRect(0, 0, 0, 0), false);
-        quality = QualityComboBox.SelectedItem as QualityOption
-                  ?? new QualityOption(Strings.Get("QualityBalancedFallback"), 1280, 65, 40, 82);
-        fps = (FpsComboBox.SelectedItem as FpsChoice)?.Value ?? 30;
         expectedFingerprint = null;
 
         if (MonitorList.SelectedItem is DiscoveredMonitor { ProtocolVersion: not ProtocolConstants.Version } incompatible &&
             string.Equals(host, incompatible.Host, StringComparison.OrdinalIgnoreCase))
         {
-            SetState(Strings.Get("ConnectionStateIncompatibleBadge"), Strings.Get("ConnectionStateIncompatibleHeadline"),
+            SetState(
+                Strings.Get("ConnectionStateIncompatibleBadge"),
+                Strings.Get("ConnectionStateIncompatibleHeadline"),
                 Strings.Format("ConnectionStateIncompatibleDetail", incompatible.ProtocolVersion, ProtocolConstants.Version),
                 "DangerBrush");
             return false;
@@ -377,51 +556,49 @@ public partial class MainWindow : Window
 
         if (string.IsNullOrWhiteSpace(host))
         {
-            SetState(Strings.Get("ConnectionStateErrorBadge"), Strings.Get("ValidationHostMissingHeadline"),
-                Strings.Get("ValidationHostMissingDetail"), "DangerBrush");
+            SetState(
+                Strings.Get("ConnectionStateErrorBadge"),
+                Strings.Get("ValidationHostMissingHeadline"),
+                Strings.Get("ValidationHostMissingDetail"),
+                "DangerBrush");
             return false;
         }
 
         if (!IPAddress.TryParse(host, out _) && Uri.CheckHostName(host) == UriHostNameType.Unknown)
         {
-            SetState(Strings.Get("ConnectionStateErrorBadge"), Strings.Get("ValidationHostInvalidHeadline"),
-                Strings.Get("ValidationHostInvalidDetail"), "DangerBrush");
+            SetState(
+                Strings.Get("ConnectionStateErrorBadge"),
+                Strings.Get("ValidationHostInvalidHeadline"),
+                Strings.Get("ValidationHostInvalidDetail"),
+                "DangerBrush");
             return false;
         }
 
         if (!int.TryParse(PortTextBox.Text.Trim(), out port) || port is < 1 or > 65535)
         {
-            SetState(Strings.Get("ConnectionStateErrorBadge"), Strings.Get("ValidationPortInvalidHeadline"),
-                Strings.Get("ValidationPortInvalidDetail"), "DangerBrush");
+            SetState(
+                Strings.Get("ConnectionStateErrorBadge"),
+                Strings.Get("ValidationPortInvalidHeadline"),
+                Strings.Get("ValidationPortInvalidDetail"),
+                "DangerBrush");
             return false;
         }
 
         string code = PairingCodeTextBox.Text.Trim();
         if (!ProtocolValidator.IsSixDigitCode(code))
         {
-            SetState(Strings.Get("ConnectionStateErrorBadge"), Strings.Get("ValidationCodeIncompleteHeadline"),
-                Strings.Get("ValidationCodeIncompleteDetail"), "DangerBrush");
+            SetState(
+                Strings.Get("ConnectionStateErrorBadge"),
+                Strings.Get("ValidationCodeIncompleteHeadline"),
+                Strings.Get("ValidationCodeIncompleteDetail"),
+                "DangerBrush");
             PairingCodeTextBox.Focus();
             return false;
         }
 
-        if (DisplayComboBox.SelectedItem is not DisplayInfo || !display.Bounds.IsValid)
-        {
-            SetState(Strings.Get("ConnectionStateErrorBadge"), Strings.Get("ValidationDisplayMissingHeadline"),
-                Strings.Get("ValidationDisplayMissingDetail"), "DangerBrush");
-            return false;
-        }
-
-        DiscoveredMonitor? discovered = null;
-        foreach (DiscoveredMonitor candidate in _monitors)
-        {
-            if (candidate.Port == port &&
-                string.Equals(candidate.Host, host, StringComparison.OrdinalIgnoreCase))
-            {
-                discovered = candidate;
-                break;
-            }
-        }
+        DiscoveredMonitor? discovered = _monitors.FirstOrDefault(candidate =>
+            candidate.Port == port &&
+            string.Equals(candidate.Host, host, StringComparison.OrdinalIgnoreCase));
 
         if (discovered?.TlsFingerprint is { Length: > 0 } fingerprint)
         {
@@ -433,15 +610,75 @@ public partial class MainWindow : Window
 
     private void StartCapture(
         SecureSessionClient session,
-        DisplayInfo display,
+        CaptureSourceOption source,
         QualityOption quality,
         int fps)
     {
-        var capture = new ScreenCaptureLoop(display, quality, fps, session.TryQueueFrame);
+        var capture = new ScreenCaptureLoop(
+            source,
+            quality,
+            fps,
+            session.TryQueueFrame,
+            () => session.QueuedFrames,
+            () => session.LastEncodeAndQueueMs);
         capture.Failed += Capture_Failed;
+        capture.BoundsChanged += Capture_BoundsChanged;
+        capture.PreviewFrameReady += Capture_PreviewFrameReady;
         _capture = capture;
         capture.Start();
-        AddLog(Strings.Format("LogCaptureStarted", display.DeviceName, quality.MaxDimension, fps));
+    }
+
+    private void Capture_BoundsChanged(DisplayRect liveBounds)
+    {
+        if (liveBounds.IsValid)
+        {
+            _input?.UpdateBounds(liveBounds);
+        }
+    }
+
+    private void Capture_PreviewFrameReady(byte[] jpegBytes)
+    {
+        if (_closing || _session is null)
+        {
+            return;
+        }
+
+        if (Interlocked.CompareExchange(ref _previewDecoding, 1, 0) != 0)
+        {
+            return;
+        }
+
+        try
+        {
+            using var ms = new MemoryStream(jpegBytes, writable: false);
+            var bmp = new BitmapImage();
+            bmp.BeginInit();
+            bmp.CacheOption = BitmapCacheOption.OnLoad;
+            bmp.DecodePixelWidth = 960;
+            bmp.StreamSource = ms;
+            bmp.EndInit();
+            bmp.Freeze();
+
+            _ = Dispatcher.BeginInvoke(DispatcherPriority.Render, () =>
+            {
+                try
+                {
+                    if (!_closing && _session is not null)
+                    {
+                        LivePreviewImage.Source = bmp;
+                        PreviewPlaceholderText.Visibility = Visibility.Collapsed;
+                    }
+                }
+                finally
+                {
+                    Interlocked.Exchange(ref _previewDecoding, 0);
+                }
+            });
+        }
+        catch
+        {
+            Interlocked.Exchange(ref _previewDecoding, 0);
+        }
     }
 
     private void Capture_Failed(Exception exception)
@@ -458,11 +695,12 @@ public partial class MainWindow : Window
                 return;
             }
 
-            AddLog(Strings.Format("LogCaptureError", exception.GetType().Name, exception.Message));
             await RequestDisconnectAsync("capture_error");
             if (!_closing)
             {
-                SetState(Strings.Get("ConnectionStateErrorBadge"), Strings.Get("ConnectionStateCaptureFailedHeadline"),
+                SetState(
+                    Strings.Get("ConnectionStateErrorBadge"),
+                    Strings.Get("ConnectionStateCaptureFailedHeadline"),
                     Strings.Get("ConnectionStateCaptureFailedDetail"),
                     "DangerBrush");
             }
@@ -471,69 +709,19 @@ public partial class MainWindow : Window
 
     private void Session_InputReceived(InputMessage message)
     {
-        // A sensor action must never end the screen-sharing session. If Windows
-        // refuses this single injection, the failure is logged, every held mouse
-        // button is released (so no button can stay stuck) and the session keeps
-        // running: the next touch simply tries again.
         _input?.Handle(message);
     }
 
     private void Session_InputApplyFailed(InputMessage message, Exception exception)
     {
-        // Runs on the reader thread; the mouse sink is thread-safe and the UI
-        // fields are updated through the dispatcher.
         try
         {
             _input?.ReleaseAll();
         }
-        catch (Exception releaseError)
+        catch
         {
-            AddLog(Strings.Format("LogReleaseButtonsError", releaseError.Message));
+            // Best-effort release only.
         }
-
-        AddLog(Strings.Format("LogInputApplyFailed", DescribeAction(message.Action),
-            exception.GetType().Name, exception.Message));
-
-        AddLog(Strings.Get("LogSessionContinues"));
-
-        string text = Strings.Format("InputIssueLastActionFailed", exception.Message);
-        if (Dispatcher.CheckAccess())
-        {
-            ShowInputIssue(text);
-        }
-        else
-        {
-            _ = Dispatcher.BeginInvoke(() => ShowInputIssue(text));
-        }
-    }
-
-    private void ShowInputIssue(string text)
-    {
-        if (_closing)
-        {
-            return;
-        }
-
-        InputIssueText.Text = text;
-        InputIssueText.Visibility = Visibility.Visible;
-    }
-
-    private static string DescribeAction(string action) => action switch
-    {
-        "click" => Strings.Get("InputActionClick"),
-        "down" => Strings.Get("InputActionDown"),
-        "move" => Strings.Get("InputActionMove"),
-        "up" => Strings.Get("InputActionUp"),
-        "rightclick" => Strings.Get("InputActionRightClick"),
-        "scroll" => Strings.Get("InputActionScroll"),
-        "cancel" => Strings.Get("InputActionCancel"),
-        _ => action
-    };
-
-    private void Session_Diagnostics(string message)
-    {
-        // Raised from the network threads; AddLog marshals to the UI thread.
-        AddLog(message);
     }
 
     private void Session_SessionEnded(SessionEndedEventArgs args)
@@ -553,37 +741,16 @@ public partial class MainWindow : Window
             return;
         }
 
-        // The transport reports a structured reason; the wording lives in the
-        // localization resources.
         string message = DescribeSessionEnd(args);
-        AddLog(args.Exception is null
-            ? Strings.Format("LogSessionEnded", message)
-            : Strings.Format(
-                "LogSessionEndedWithException",
-                message,
-                args.Exception.GetType().Name,
-                args.Exception.Message));
-
-        // Machine-readable context (frame counters, gaps, protocol detail) so a
-        // remote report contains everything needed to classify the failure.
-        if (!string.IsNullOrWhiteSpace(args.Detail) &&
-            !message.Contains(args.Detail, StringComparison.Ordinal))
-        {
-            AddLog(Strings.Format("LogSessionEndDetail", args.Detail));
-        }
         await CleanupSessionAsync();
 
-        if (_closing)
+        if (_closing || _disconnectInProgress)
         {
             return;
         }
 
-        if (_disconnectInProgress)
-        {
-            return;
-        }
-
-        SetState(args.IsError ? Strings.Get("ConnectionStateErrorBadge") : Strings.Get("ConnectionStateEndedBadge"),
+        SetState(
+            args.IsError ? Strings.Get("ConnectionStateErrorBadge") : Strings.Get("ConnectionStateEndedBadge"),
             args.IsError ? Strings.Get("ConnectionStateEndedErrorHeadline") : Strings.Get("ConnectionStateEndedHeadline"),
             message,
             args.IsError ? "DangerBrush" : "Surface2Brush");
@@ -623,8 +790,11 @@ public partial class MainWindow : Window
         _disconnectInProgress = true;
         try
         {
-            SetState(Strings.Get("ConnectionStateDisconnectingBadge"), Strings.Get("ConnectionStateDisconnectingHeadline"),
-                Strings.Get("ConnectionStateDisconnectingDetail"), "WarningBrush");
+            SetState(
+                Strings.Get("ConnectionStateDisconnectingBadge"),
+                Strings.Get("ConnectionStateDisconnectingHeadline"),
+                Strings.Get("ConnectionStateDisconnectingDetail"),
+                "WarningBrush");
 
             _connectCts?.Cancel();
             Task? connectTask = _connectTask;
@@ -636,7 +806,7 @@ public partial class MainWindow : Window
                 }
                 catch
                 {
-                    // ConnectAsync reports its own errors.
+                    // Handled by ConnectAsync.
                 }
             }
 
@@ -649,17 +819,20 @@ public partial class MainWindow : Window
                 {
                     await session.DisconnectAsync(reason);
                 }
-                catch (Exception ex)
+                catch
                 {
-                    AddLog(Strings.Format("LogDisconnectError", ex.GetType().Name, ex.Message));
+                    // Best-effort disconnect.
                 }
             }
 
             await CleanupSessionAsync();
             if (!_closing)
             {
-                SetState(Strings.Get("ConnectionStateIdleBadge"), Strings.Get("ConnectionStateDisconnectedHeadline"),
-                    Strings.Get("ConnectionStateDisconnectedDetail"), "Surface2Brush");
+                SetState(
+                    Strings.Get("ConnectionStateIdleBadge"),
+                    Strings.Get("ConnectionStateDisconnectedHeadline"),
+                    Strings.Get("ConnectionStateDisconnectedDetail"),
+                    "Surface2Brush");
             }
         }
         finally
@@ -677,21 +850,27 @@ public partial class MainWindow : Window
 
         SecureSessionClient? session = _session;
         _session = null;
-        SharingBanner.Visibility = Visibility.Collapsed;
+        _activeSource = null;
+        _activeMonitorName = string.Empty;
+
+        SourcePickerOverlay.Visibility = Visibility.Collapsed;
+        ActiveShareView.Visibility = Visibility.Collapsed;
+        PreConnectView.Visibility = Visibility.Visible;
+        LivePreviewImage.Source = null;
+        PreviewPlaceholderText.Visibility = Visibility.Visible;
 
         if (session is not null)
         {
             session.InputReceived -= Session_InputReceived;
             session.InputApplyFailed -= Session_InputApplyFailed;
-            session.Diagnostics -= Session_Diagnostics;
             session.SessionEnded -= Session_SessionEnded;
             try
             {
                 await session.DisposeAsync();
             }
-            catch (Exception ex)
+            catch
             {
-                AddLog(Strings.Format("LogSessionCloseError", ex.GetType().Name, ex.Message));
+                // Best-effort disposal.
             }
         }
         UpdateControlStates();
@@ -707,10 +886,8 @@ public partial class MainWindow : Window
         }
 
         capture.Failed -= Capture_Failed;
-        if (capture.OutputWidth > 0)
-        {
-            AddLog(Strings.Format("LogCaptureStopped", capture.OutputWidth, capture.OutputHeight));
-        }
+        capture.BoundsChanged -= Capture_BoundsChanged;
+        capture.PreviewFrameReady -= Capture_PreviewFrameReady;
         capture.Dispose();
     }
 
@@ -720,9 +897,9 @@ public partial class MainWindow : Window
         {
             _input?.ReleaseAll();
         }
-        catch (Exception ex)
+        catch
         {
-            AddLog(Strings.Format("LogReleaseButtonsError", ex.Message));
+            // Best-effort release.
         }
         finally
         {
@@ -730,36 +907,18 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ShowActiveSession(
-        SecureSessionClient session,
-        string monitorName,
-        string host,
-        int port,
-        DisplayInfo display)
+    private void ShowActiveShareView()
     {
-        SharingBanner.Visibility = Visibility.Visible;
-        SharingBannerText.Text = Strings.Format("SharingBannerFormat",
-            monitorName, host, port, display.Bounds.Width, display.Bounds.Height);
+        PreConnectView.Visibility = Visibility.Collapsed;
+        ActiveShareView.Visibility = Visibility.Visible;
+        UpdateActiveShareHeader();
+        UpdateDiagnostics();
+    }
 
-        MonitorValueText.Text = Strings.Format("MonitorValueFormat", monitorName, host, port);
-        TlsValueText.Text = Strings.Format("TlsValueFormat",
-            session.TlsProtocol ?? "TLS",
-            session.CipherSuite ?? Strings.Get("PlaceholderDash"));
-        CertificateValueText.Text = FormatFingerprint(session.CertificateFingerprint);
-        SessionIdValueText.Text = string.IsNullOrEmpty(session.SessionId)
-            ? Strings.Get("PlaceholderDash")
-            : session.SessionId;
-        FpsValueText.Text = "0";
-        LatencyValueText.Text = Strings.Get("PlaceholderDash");
-        QualityValueText.Text = Strings.Get("PlaceholderDash");
-        SizeValueText.Text = Strings.Get("PlaceholderDash");
-        FramesValueText.Text = Strings.Get("FramesInitialValue");
-        UptimeValueText.Text = Strings.Get("UptimeInitialValue");
-        ErrorsValueText.Text = Strings.Get("ErrorsInitialValue");
-        QueueValueText.Text = "0";
-        InputValueText.Text = Strings.Get("InputInitialValue");
-        InputIssueText.Visibility = Visibility.Collapsed;
-        InputIssueText.Text = string.Empty;
+    private void UpdateActiveShareHeader()
+    {
+        string sourceTitle = _activeSource?.Title ?? Strings.Get("PlaceholderDash");
+        ActiveMonitorTitleText.Text = $"{_activeMonitorName}  ·  {sourceTitle}";
     }
 
     private void UpdateDiagnostics()
@@ -771,33 +930,26 @@ public partial class MainWindow : Window
             return;
         }
 
-        FpsValueText.Text = capture.MeasuredFps.ToString();
-        LatencyValueText.Text = session.LastRoundTripMs >= 0 ? session.LastRoundTripMs.ToString() : Strings.Get("PlaceholderDash");
-        QualityValueText.Text = session.LastFrameQuality > 0 ? session.LastFrameQuality.ToString() : Strings.Get("PlaceholderDash");
-        SizeValueText.Text = capture.OutputWidth > 0
-            ? Strings.Format("FrameSizeValueFormat", capture.OutputWidth, capture.OutputHeight)
-            : Strings.Get("PlaceholderDash");
-        FramesValueText.Text = Strings.Format("FramesValueFormat",
-            session.FramesSent, session.DroppedFrames, session.BytesSent / 1024.0 / 1024.0);
-        ErrorsValueText.Text = Strings.Format("ErrorsValueFormat",
-            session.ProtocolErrors, session.RejectedInputs, session.RateLimitedInputs);
-        QueueValueText.Text = session.QueuedFrames.ToString();
-        InputValueText.Text = Strings.Format("InputValueFormat",
-            session.InputApplyFailures, session.LastInputApplyMicroseconds / 1000.0);
+        TimeSpan elapsed = _sessionStartedTimestamp > 0
+            ? Stopwatch.GetElapsedTime(_sessionStartedTimestamp)
+            : TimeSpan.Zero;
+        string uptime = elapsed.TotalHours >= 1
+            ? elapsed.ToString(@"hh\:mm\:ss")
+            : elapsed.ToString(@"mm\:ss");
 
-        if (_sessionStartedTimestamp > 0)
-        {
-            TimeSpan elapsed = Stopwatch.GetElapsedTime(_sessionStartedTimestamp);
-            UptimeValueText.Text = elapsed.TotalHours >= 1
-                ? elapsed.ToString(@"hh\:mm\:ss")
-                : elapsed.ToString(@"mm\:ss");
-        }
+        int w = capture.OutputWidth > 0 ? capture.OutputWidth : (_activeSource?.Bounds.Width ?? 0);
+        int h = capture.OutputHeight > 0 ? capture.OutputHeight : (_activeSource?.Bounds.Height ?? 0);
+
+        ActiveStatsText.Text = session.LastRoundTripMs >= 0
+            ? Strings.Format("ActiveStatsFormat", capture.MeasuredFps, session.LastRoundTripMs, w, h, uptime)
+            : Strings.Format("ActiveStatsNoRttFormat", capture.MeasuredFps, w, h, uptime);
     }
 
     private void SetBusy(bool busy)
     {
         _busy = busy;
         ConnectButton.Content = busy ? Strings.Get("ConnectButtonBusy") : Strings.Get("ConnectButton");
+        CancelConnectButton.Visibility = busy && _session is not null ? Visibility.Visible : Visibility.Collapsed;
         UpdateControlStates();
     }
 
@@ -807,14 +959,12 @@ public partial class MainWindow : Window
         bool editable = !_busy && !hasSession;
 
         ConnectButton.IsEnabled = editable;
-        DisconnectButton.IsEnabled = hasSession || _busy;
         RefreshButton.IsEnabled = editable && !_discovering;
         HostTextBox.IsEnabled = editable;
         PortTextBox.IsEnabled = editable;
         PairingCodeTextBox.IsEnabled = editable;
-        DisplayComboBox.IsEnabled = editable;
-        QualityComboBox.IsEnabled = editable;
-        FpsComboBox.IsEnabled = editable;
+        DisconnectButton.IsEnabled = hasSession || _busy;
+        SwitchSourceButton.IsEnabled = hasSession && _capture is not null;
     }
 
     private void SetState(string badge, string headline, string detail, string brushKey)
@@ -823,24 +973,16 @@ public partial class MainWindow : Window
         HeadlineText.Text = headline;
         DetailText.Text = detail;
 
-        if (System.Windows.Application.Current.TryFindResource(brushKey) is System.Windows.Media.Brush brush)
+        string indicatorKey = brushKey == "Surface2Brush" ? "MutedBrush" : brushKey;
+        if (System.Windows.Application.Current.TryFindResource(indicatorKey) is System.Windows.Media.Brush indicatorBrush)
         {
-            StateBadge.Background = brush;
-        }
-    }
-
-    private void AddLog(string message)
-    {
-        if (!Dispatcher.CheckAccess())
-        {
-            _ = Dispatcher.BeginInvoke(() => AddLog(message));
-            return;
-        }
-
-        _logs.Insert(0, $"{DateTime.Now:HH:mm:ss}  {message}");
-        while (_logs.Count > 250)
-        {
-            _logs.RemoveAt(_logs.Count - 1);
+            StateDot.Fill = indicatorBrush;
+            StateBadge.BorderBrush = brushKey == "Surface2Brush"
+                ? (System.Windows.Application.Current.TryFindResource("BorderBrush") as System.Windows.Media.Brush ?? indicatorBrush)
+                : indicatorBrush;
+            StatusAccentBar.Background = brushKey == "Surface2Brush"
+                ? (System.Windows.Application.Current.TryFindResource("AccentCyanBrush") as System.Windows.Media.Brush ?? indicatorBrush)
+                : indicatorBrush;
         }
     }
 
@@ -876,9 +1018,6 @@ public partial class MainWindow : Window
             return Strings.Get("ErrorTlsHandshake");
         }
 
-        // A cancelled stage means "this step took longer than allowed", so it is
-        // reported as a timeout of that step instead of a bare
-        // "A task was canceled.".
         if (exception is OperationCanceledException || exception is TimeoutException)
         {
             return stage switch
@@ -912,17 +1051,6 @@ public partial class MainWindow : Window
         }
 
         return Strings.Format("ErrorUnknownStage", stage, exception.Message);
-    }
-
-    private static string FormatFingerprint(string? fingerprint)
-    {        if (string.IsNullOrWhiteSpace(fingerprint))
-        {
-            return Strings.Get("PlaceholderDash");
-        }
-
-        string normalized = fingerprint.Replace(":", string.Empty, StringComparison.Ordinal).ToUpperInvariant();
-        return string.Join(" ", Enumerable.Range(0, normalized.Length / 2)
-            .Select(i => normalized.Substring(i * 2, 2)));
     }
 
     private static bool FingerprintsMatch(string expected, string presented) =>

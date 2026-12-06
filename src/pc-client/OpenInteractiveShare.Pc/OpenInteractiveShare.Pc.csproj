@@ -27,5 +27,6 @@
     <EmbeddedResource Update="Localization\Strings.resx">
       <Generator></Generator>
     </EmbeddedResource>
+    <Resource Include="Assets\*.jpg" />
   </ItemGroup>
 </Project>

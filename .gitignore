@@ -40,3 +40,16 @@ Thumbs.db
 *.log
 captures/
 frames/
+
+# Local web preview runner / IDE environment files (do not push to GitHub)
+package.json
+package-lock.json
+bun.lock
+bun.lockb
+metadata.json
+preview-server.mjs
+node_modules/
+.vite/
+.env
+.env.*
+

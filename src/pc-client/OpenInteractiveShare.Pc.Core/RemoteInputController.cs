@@ -9,7 +9,7 @@ namespace OpenInteractiveShare.Pc.Core;
 public sealed class RemoteInputController
 {
     private readonly IMouseSink _sink;
-    private readonly DisplayRect _display;
+    private DisplayRect _display;
     private readonly HashSet<MouseButton> _held = [];
     private readonly object _gate = new();
 
@@ -37,10 +37,28 @@ public sealed class RemoteInputController
 
     public (int X, int Y) LastScreenPoint { get; private set; }
 
+    public void UpdateBounds(DisplayRect bounds)
+    {
+        if (!bounds.IsValid)
+        {
+            throw new ArgumentOutOfRangeException(nameof(bounds));
+        }
+
+        lock (_gate)
+        {
+            _display = bounds;
+        }
+    }
+
     public void Handle(InputMessage message)
     {
         ArgumentNullException.ThrowIfNull(message);
-        (int x, int y) = CoordinateMapper.NormalizedToScreen(message.X, message.Y, _display);
+        DisplayRect display;
+        lock (_gate)
+        {
+            display = _display;
+        }
+        (int x, int y) = CoordinateMapper.NormalizedToScreen(message.X, message.Y, display);
         LastScreenPoint = (x, y);
 
         switch (message.Action)

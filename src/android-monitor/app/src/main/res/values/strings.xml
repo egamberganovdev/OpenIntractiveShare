@@ -1,40 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!--
-        Default interface language: Uzbek (Latin). Every user-facing string of the
-        monitor app lives here; add res/values-<locale>/strings.xml to translate.
-        Technical identifiers (message types, reject reasons) stay in the protocol.
-    -->
     <string name="app_name">Open Interactive Share</string>
-    <string name="monitor_subtitle">Android monitorini kompyuterga ulang</string>
+    <string name="monitor_subtitle">Simsiz interaktiv ekran va sensorli boshqaruv</string>
     <string name="pairing_code_label">ULANISH KODI</string>
-    <string name="pairing_hint">So‘rov kelganda ulanishni tasdiqlang. Kod faqat 120 soniya amal qiladi.</string>
+    <string name="pairing_hint">PC dasturida ushbu 6 xonali kodni kiriting va ekranda tasdiqlang.</string>
     <string name="code_expires">Amal qilish muddati: %1$s</string>
     <string name="code_locked">Juda ko‘p xato. Qayta urinish: %1$d s</string>
     <string name="refresh_code">Yangi kod</string>
-    <string name="network_wifi">Wi-Fi: %1$s · Port %2$d</string>
-    <string name="network_no_wifi">Wi-Fi ulanmagan. Sozlamalarda Wi-Fi ni yoqing.</string>
-    <string name="device_info">Qurilma: %1$s · Android %2$s</string>
-    <string name="security_note">Trafik TLS bilan shifrlanadi. Ekran yozib olinmaydi va serverga yuklanmaydi.</string>
-    <string name="pairing_waiting">Monitor tayyor. Kodni PC dasturiga kiriting.</string>
+    <string name="copy_code">Nusxalash</string>
+    <string name="code_copied">Kod nusxalandi: %1$s</string>
+    <string name="network_wifi">Wi-Fi / LAN: %1$s · %2$d</string>
+    <string name="network_no_wifi">Wi-Fi ulanmagan. Tarmoqni yoqing.</string>
+    <string name="device_info">%1$s · Android %2$s</string>
+    <string name="security_note">Mahalliy TLS shifrlash · Bulut serverisiz to‘g‘ridan-to‘g‘ri aloqa</string>
+    <string name="pairing_waiting">Monitor tayyor. Ulanish kutilmoqda…</string>
     <string name="pairing_incoming">Ulanish so‘rovi keldi.</string>
-    <string name="pairing_accepted">Ulanish tasdiqlandi. Sessiya boshlanmoqda…</string>
+    <string name="pairing_accepted">Ulanish tasdiqlandi. Oqim ochilmoqda…</string>
     <string name="pairing_rejected">Ulanish rad etildi.</string>
-    <string name="pairing_failed">Kod xato yoki muddati o‘tgan. Yangi kod oling.</string>
+    <string name="pairing_failed">Kod xato yoki muddati tugagan. Yangi kod oling.</string>
     <string name="unknown_value">noma’lum</string>
-    <string name="server_listening">TLS server %1$s-portda ishga tushdi.</string>
-    <string name="server_start_failed">TLS server ishga tushmadi: %1$s</string>
+    <string name="server_listening">TLS server %1$s-portda tayyor.</string>
+    <string name="server_start_failed">TLS server xatosi: %1$s</string>
     <string name="server_accept_error">Qabul qilish xatosi: %1$s</string>
-    <string name="discovery_listening">Qurilma qidiruvi %1$s-portda tinglanmoqda.</string>
+    <string name="discovery_listening">Monitor LAN tarmog‘ida ko‘rinmoqda (port %1$s).</string>
     <string name="discovery_error">Qidiruv xatosi: %1$s</string>
-    <string name="streaming_status">Ekran uzatilmoqda: %1$s</string>
+    <string name="streaming_status">%1$s</string>
+    <string name="streaming_status_stats">%1$s · %2$d×%3$d · %4$.0f FPS</string>
     <string name="disconnect">Uzish</string>
     <string name="right_click">O‘ng klik</string>
-    <string name="touch_hint">Tegish · tortish · uzoq bosish (o‘ng klik) · ikki barmoq bilan aylantirish</string>
-    <string name="diagnostics_waiting">Kadrlar kutilmoqda…</string>
-    <string name="diagnostics_format">FPS: %1$.1f · %2$.1f Mbit/s\n%3$d×%4$d · TLS: %5$s\nSertifikat: %6$s\nAlmashtirilgan kadr: %7$d · Tarmoq: %8$d ms\nQayta ishlash: %9$d ms</string>
+    <string name="laser_mode">Lazer</string>
+    <string name="laser_enabled">Lazer ko‘rsatkich yoqildi</string>
+    <string name="laser_disabled">Sensorli boshqaruvga qaytdi</string>
+    <string name="controls_hint_toast">Panelni qayta ochish uchun 3 barmoq bilan bosing</string>
+    <string name="tab_standby">Kutish ekrani</string>
+    <string name="tab_sketch">Tezkor doska</string>
+    <string name="sketch_hint">Ulanishni kutayotganda yozib yoki chizib ko‘ring</string>
+    <string name="sketch_clear">Tozalash</string>
+    <string name="hero_badge_hd">FULL HD · 60 FPS</string>
+    <string name="hero_badge_touch">MULTI-TOUCH</string>
     <string name="approval_title">Ulanish so‘rovi</string>
-    <string name="approval_message">Kod to‘g‘ri kiritildi. “%1$s” kompyuteriga ekran uzatishga ruxsat berasizmi?</string>
+    <string name="approval_message">“%1$s” kompyuteri ekran ulashish uchun ruxsat so‘ramoqda.</string>
     <string name="approval_detail">Faqat o‘zingiz boshlagan ulanishni tasdiqlang.</string>
     <string name="accept">Qabul qilish</string>
     <string name="reject">Rad etish</string>

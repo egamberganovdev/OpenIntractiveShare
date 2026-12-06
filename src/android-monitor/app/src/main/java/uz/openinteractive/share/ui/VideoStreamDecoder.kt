@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Handler
 import android.os.SystemClock
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.atomic.AtomicBoolean
@@ -11,32 +12,18 @@ import java.util.concurrent.atomic.AtomicLong
 import uz.openinteractive.share.protocol.VideoFrame
 
 /**
- * Decodes incoming JPEG frames off the network thread and publishes them on the
- * main thread.
+ * Decodes incoming JPEG/PNG video frames off the network thread and publishes them
+ * on the main thread.
  *
- * Back-pressure policy: at most one frame may wait for the decoder. A newer
- * frame replaces the waiting one, so the decoder always renders the freshest
- * available image, latency cannot accumulate and no queue can grow without
- * bound. Decoding is single-threaded, so bitmaps are never decoded in parallel.
+ * Uses full-accuracy IDCT (`inPreferQualityOverSpeed`) and a time-guarded `inBitmap`
+ * pool (minimum 40ms GPU RenderThread cooldown before reuse) so 60 FPS streams avoid
+ * GC stutter without visual tearing.
  */
 class VideoStreamDecoder(
     private val handler: Handler,
     private val listener: Listener
 ) {
     interface Listener {
-        /**
-         * Called on the main thread for every frame that should be displayed.
-         *
-         * [arrivedAtMs] is the monitor uptime when the frame was read from the
-         * socket, so `now - arrivedAtMs` gives the monitor-side pipeline delay
-         * (queue + decode + main thread) with a single clock.
-         *
-         * [transportAgeMs] is the PC-to-monitor age of the frame (capture,
-         * encode, queueing, network) relative to the best value seen in this
-         * session. It is derived from the PC capture timestamp filtered with a
-         * minimum, so unsynchronized clocks only add a constant offset that the
-         * filter removes.
-         */
         fun onFrameDecoded(
             bitmap: Bitmap,
             frame: VideoFrame,
@@ -44,16 +31,24 @@ class VideoStreamDecoder(
             transportAgeMs: Long
         )
 
-        /** Called on the main thread when a frame could not be decoded. */
         fun onFrameDropped(reason: String)
     }
+
+    private class PooledBitmap(
+        val bitmap: Bitmap,
+        val retiredAtMs: Long
+    )
 
     private val pending = LatestFrameSlot<PendingFrame>()
     private val draining = AtomicBoolean(false)
     private val running = AtomicBoolean(true)
+    private val bitmapPool = ConcurrentLinkedQueue<PooledBitmap>()
 
     private val executor = Executors.newSingleThreadExecutor { runnable ->
-        Thread(runnable, "ois-decode").apply { isDaemon = true }
+        Thread(runnable, "ois-decode").apply {
+            isDaemon = true
+            priority = Thread.MAX_PRIORITY
+        }
     }
 
     private val received = AtomicLong(0)
@@ -77,10 +72,6 @@ class VideoStreamDecoder(
         received.incrementAndGet()
         receivedBytes.addAndGet(frame.jpegLength.toLong())
 
-        // Wall-clock difference between the PC capture timestamp and the local
-        // clock at arrival: it contains the true transport age plus an unknown
-        // constant clock offset, so the minimum observed value is used as the
-        // zero reference (one-way delay estimation).
         val rawAge = System.currentTimeMillis() - frame.timestampMs
         bestTransportAge.updateAndGet { current -> if (rawAge < current) rawAge else current }
 
@@ -92,15 +83,70 @@ class VideoStreamDecoder(
         scheduleDrain()
     }
 
-    /** Drops any waiting frame; called when a session ends. */
+    /** Returns a retired display Bitmap back to the decoder pool after GPU rendering. */
+    fun recycleBitmap(bitmap: Bitmap) {
+        if (!running.get() || bitmap.isRecycled || !bitmap.isMutable) {
+            if (!bitmap.isRecycled) {
+                bitmap.recycle()
+            }
+            return
+        }
+        if (bitmapPool.size < 4) {
+            bitmapPool.offer(PooledBitmap(bitmap, SystemClock.elapsedRealtime()))
+        } else {
+            bitmap.recycle()
+        }
+    }
+
+    /** Drops any waiting frame and clears pooled bitmaps; called when a session ends. */
     fun reset() {
         pending.clear()
+        clearPool()
     }
 
     fun close() {
         running.set(false)
         pending.clear()
+        clearPool()
         executor.shutdownNow()
+    }
+
+    private fun clearPool() {
+        while (true) {
+            val entry = bitmapPool.poll() ?: break
+            if (!entry.bitmap.isRecycled) {
+                entry.bitmap.recycle()
+            }
+        }
+    }
+
+    private fun takeReusableBitmap(width: Int, height: Int): Bitmap? {
+        val now = SystemClock.elapsedRealtime()
+        val requiredBytes = width.toLong() * height.toLong() * 4L
+        var checked = 0
+        val maxCheck = bitmapPool.size
+        while (checked < maxCheck) {
+            checked++
+            val entry = bitmapPool.poll() ?: return null
+            val candidate = entry.bitmap
+            if (candidate.isRecycled) {
+                continue
+            }
+            if (now - entry.retiredAtMs < 40L) {
+                bitmapPool.offer(entry)
+                continue
+            }
+            if (candidate.isMutable &&
+                candidate.width == width &&
+                candidate.height == height &&
+                candidate.config == Bitmap.Config.ARGB_8888 &&
+                candidate.allocationByteCount.toLong() >= requiredBytes
+            ) {
+                return candidate
+            }
+            candidate.recycle()
+        }
+        return null
     }
 
     private fun scheduleDrain() {
@@ -126,19 +172,43 @@ class VideoStreamDecoder(
             }
         } finally {
             draining.set(false)
-            // Close the lost-wakeup window: anything offered after this point
-            // schedules a new drain, anything offered before is still pending.
             if (pending.peek() != null) {
                 scheduleDrain()
             }
         }
     }
 
+    @Suppress("DEPRECATION")
     private fun decode(pendingFrame: PendingFrame) {
         val frame = pendingFrame.frame
+        val reusable = takeReusableBitmap(frame.width, frame.height)
+        val options = BitmapFactory.Options().apply {
+            inMutable = true
+            inScaled = false
+            inDither = false
+            inPreferQualityOverSpeed = true
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+            if (reusable != null) {
+                inBitmap = reusable
+            }
+        }
+
         val bitmap = try {
-            BitmapFactory.decodeByteArray(frame.payload, frame.jpegOffset, frame.jpegLength)
+            BitmapFactory.decodeByteArray(frame.payload, frame.jpegOffset, frame.jpegLength, options)
+        } catch (_: IllegalArgumentException) {
+            reusable?.let {
+                if (!it.isRecycled) it.recycle()
+            }
+            options.inBitmap = null
+            try {
+                BitmapFactory.decodeByteArray(frame.payload, frame.jpegOffset, frame.jpegLength, options)
+            } catch (_: Throwable) {
+                null
+            }
         } catch (_: Throwable) {
+            reusable?.let {
+                if (!it.isRecycled) it.recycle()
+            }
             null
         }
 

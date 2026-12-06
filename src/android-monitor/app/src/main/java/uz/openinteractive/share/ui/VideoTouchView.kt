@@ -19,6 +19,9 @@ import uz.openinteractive.share.protocol.InputActions
 /**
  * Draws the received JPEG preserving aspect ratio and converts touch events into
  * normalized video coordinates. Letterbox/pillarbox areas are ignored.
+ *
+ * Also recognizes a clean 3-finger tap gesture to summon the hidden control bar
+ * without obstructing the shared screen.
  */
 class VideoTouchView @JvmOverloads constructor(
     context: Context,
@@ -30,8 +33,13 @@ class VideoTouchView @JvmOverloads constructor(
     }
 
     var listener: Listener? = null
+    var onBitmapRetired: ((Bitmap) -> Unit)? = null
+    var onThreeFingerTap: (() -> Unit)? = null
 
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+        isDither = false
+        isFilterBitmap = true
+    }
     private val handler = Handler(Looper.getMainLooper())
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
     private val scrollStep = dp(36f)
@@ -47,6 +55,9 @@ class VideoTouchView @JvmOverloads constructor(
     private var lastCentroidX = 0f
     private var lastCentroidY = 0f
     private var longPressPending = false
+    private var maxPointersInGesture = 0
+    private var threeFingerDownAt = 0L
+    private var threeFingerMoved = false
 
     private val longPressRunnable = Runnable {
         if (!longPressPending) {
@@ -65,8 +76,8 @@ class VideoTouchView @JvmOverloads constructor(
         bitmap = frame
         geometry = VideoLayout.fit(width, height, frame.width, frame.height)
         previous?.let {
-            if (it !== frame && !it.isRecycled) {
-                it.recycle()
+            if (it !== frame) {
+                retireBitmap(it)
             }
         }
         invalidate()
@@ -75,14 +86,19 @@ class VideoTouchView @JvmOverloads constructor(
     fun clearFrame() {
         val previous = bitmap
         bitmap = null
-        previous?.let {
-            if (!it.isRecycled) {
-                it.recycle()
-            }
-        }
+        previous?.let { retireBitmap(it) }
         lastNormalized = null
         tracker.reset()
         invalidate()
+    }
+
+    private fun retireBitmap(old: Bitmap) {
+        val cb = onBitmapRetired
+        if (cb != null) {
+            cb(old)
+        } else if (!old.isRecycled) {
+            old.recycle()
+        }
     }
 
     fun sendRightClickAtLastPoint(): Boolean {
@@ -121,6 +137,9 @@ class VideoTouchView @JvmOverloads constructor(
             MotionEvent.ACTION_DOWN -> {
                 activePointerId = event.getPointerId(0)
                 multiTouch = false
+                maxPointersInGesture = 1
+                threeFingerMoved = false
+                threeFingerDownAt = 0L
                 val x = event.x
                 val y = event.y
                 if (!insideVideo(x, y)) {
@@ -159,7 +178,7 @@ class VideoTouchView @JvmOverloads constructor(
                     if (actions.isNotEmpty()) {
                         val now = android.os.SystemClock.uptimeMillis()
                         val containsMove = actions.any { it is TouchAction.Move }
-                        if (!containsMove || now - lastMoveAt >= 16L) {
+                        if (!containsMove || now - lastMoveAt >= 8L) {
                             emit(actions)
                             lastMoveAt = now
                         }
@@ -172,6 +191,13 @@ class VideoTouchView @JvmOverloads constructor(
                 longPressPending = false
                 handler.removeCallbacks(longPressRunnable)
                 multiTouch = true
+                if (event.pointerCount > maxPointersInGesture) {
+                    maxPointersInGesture = event.pointerCount
+                }
+                if (event.pointerCount == 3) {
+                    threeFingerDownAt = android.os.SystemClock.uptimeMillis()
+                    threeFingerMoved = false
+                }
                 val centroid = centroid(event)
                 lastCentroidX = centroid.x
                 lastCentroidY = centroid.y
@@ -184,7 +210,6 @@ class VideoTouchView @JvmOverloads constructor(
 
             MotionEvent.ACTION_POINTER_UP -> {
                 val liftedIndex = event.actionIndex
-                val liftedId = event.getPointerId(liftedIndex)
                 if (event.pointerCount - 1 <= 1) {
                     tracker.onMultiTouchEnd()
                     val remainingIndex = if (liftedIndex == 0) 1 else 0
@@ -206,8 +231,16 @@ class VideoTouchView @JvmOverloads constructor(
                     emit(actions)
                 } else {
                     tracker.onUp(x, y)
+                    if (maxPointersInGesture == 3 &&
+                        !threeFingerMoved &&
+                        android.os.SystemClock.uptimeMillis() - threeFingerDownAt <= 450L
+                    ) {
+                        performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                        onThreeFingerTap?.invoke()
+                    }
                 }
                 multiTouch = false
+                maxPointersInGesture = 0
                 activePointerId = -1
                 return true
             }
@@ -216,6 +249,7 @@ class VideoTouchView @JvmOverloads constructor(
                 longPressPending = false
                 handler.removeCallbacks(longPressRunnable)
                 multiTouch = false
+                maxPointersInGesture = 0
                 activePointerId = -1
                 emit(tracker.onCancel(lastCentroidX, lastCentroidY))
                 return true
@@ -244,8 +278,14 @@ class VideoTouchView @JvmOverloads constructor(
         val centroid = centroid(event)
         val dx = centroid.x - lastCentroidX
         val dy = centroid.y - lastCentroidY
+        if ((dx * dx + dy * dy) > touchSlop * touchSlop) {
+            threeFingerMoved = true
+        }
         lastCentroidX = centroid.x
         lastCentroidY = centroid.y
+        if (event.pointerCount >= 3) {
+            return
+        }
         val actions = tracker.onScroll(dx, dy, centroid.x, centroid.y)
         if (actions.isNotEmpty()) {
             emit(actions)
