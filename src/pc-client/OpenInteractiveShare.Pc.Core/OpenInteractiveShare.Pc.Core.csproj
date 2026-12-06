@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>OpenInteractiveShare.Pc.Core</RootNamespace>
+    <AssemblyName>OpenInteractiveShare.Pc.Core</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\shared-protocol\OpenInteractiveShare.Protocol\OpenInteractiveShare.Protocol.csproj" />
+  </ItemGroup>
+</Project>

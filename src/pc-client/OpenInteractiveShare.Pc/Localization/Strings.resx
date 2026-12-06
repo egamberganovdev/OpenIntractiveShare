@@ -1,0 +1,627 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!--
+    User-facing strings of the WPF PC client (Uzbek Latin).
+    Composite format placeholders ({0}, {1}, ...) keep the argument order of
+    the Strings.Format call at the usage site.
+  -->
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <!-- Window and header -->
+  <data name="WindowTitle" xml:space="preserve">
+    <value>Open Interactive Share — Windows PC</value>
+  </data>
+  <data name="AppName" xml:space="preserve">
+    <value>Open Interactive Share</value>
+  </data>
+  <data name="AppSubtitle" xml:space="preserve">
+    <value>Windows ekranini LAN orqali monitorga uzatish va sensorli boshqaruv</value>
+  </data>
+  <data name="ChipLanTls" xml:space="preserve">
+    <value>LAN · TLS</value>
+  </data>
+  <data name="ChipNoAdmin" xml:space="preserve">
+    <value>Administrator kerak emas</value>
+  </data>
+
+  <!-- Active session banner -->
+  <data name="SharingBannerText" xml:space="preserve">
+    <value>● EKRAN UZATILMOQDA</value>
+  </data>
+  <data name="SharingBannerFormat" xml:space="preserve">
+    <value>{0} · {1}:{2} · {3}×{4}</value>
+  </data>
+
+  <!-- Section 1: monitor discovery -->
+  <data name="SectionFindMonitor" xml:space="preserve">
+    <value>1. Monitorni topish</value>
+  </data>
+  <data name="MonitorSearchButton" xml:space="preserve">
+    <value>Qidirish</value>
+  </data>
+  <data name="DiscoveryNotStarted" xml:space="preserve">
+    <value>Hali qidirilmagan.</value>
+  </data>
+  <data name="ColumnName" xml:space="preserve">
+    <value>Nomi</value>
+  </data>
+  <data name="ColumnAddress" xml:space="preserve">
+    <value>Manzil</value>
+  </data>
+  <data name="ColumnStatus" xml:space="preserve">
+    <value>Holat</value>
+  </data>
+  <data name="DiscoveryHint" xml:space="preserve">
+    <value>Topilmasa, pastda IP manzilni qo'lda kiriting. Monitor va PC bir xil Wi-Fi/LAN tarmog'ida bo'lishi kerak.</value>
+  </data>
+
+  <!-- Section 2: connection -->
+  <data name="SectionConnect" xml:space="preserve">
+    <value>2. Ulanish</value>
+  </data>
+  <data name="FieldMonitorHost" xml:space="preserve">
+    <value>Monitor IP yoki nomi</value>
+  </data>
+  <data name="HostTooltip" xml:space="preserve">
+    <value>Masalan: 192.168.1.50</value>
+  </data>
+  <data name="FieldTlsPort" xml:space="preserve">
+    <value>TLS port</value>
+  </data>
+  <data name="FieldPairingCode" xml:space="preserve">
+    <value>6 xonali ulanish kodi</value>
+  </data>
+  <data name="PairingCodeTooltip" xml:space="preserve">
+    <value>Monitor ekranidagi kod. Kod 120 soniya amal qiladi.</value>
+  </data>
+  <data name="PairingCodeHint" xml:space="preserve">
+    <value>Kod monitor ekranida ko'rsatiladi va 120 soniyada tugaydi. Kod faqat bir marta ishlatiladi.</value>
+  </data>
+  <data name="ConnectButton" xml:space="preserve">
+    <value>Ulanish</value>
+  </data>
+  <data name="DisconnectButton" xml:space="preserve">
+    <value>Uzish</value>
+  </data>
+  <data name="ApprovalHint" xml:space="preserve">
+    <value>Ulanishdan so'ng monitor ekranida Qabul qilish / Rad etish oynasi chiqadi. Tasdiqlashsiz sessiya boshlanmaydi.</value>
+  </data>
+
+  <!-- Section 3: display and quality -->
+  <data name="SectionDisplayQuality" xml:space="preserve">
+    <value>3. Ekran va sifat</value>
+  </data>
+  <data name="FieldDisplay" xml:space="preserve">
+    <value>Uzatiladigan displey</value>
+  </data>
+  <data name="FieldQualityMode" xml:space="preserve">
+    <value>Sifat rejimi</value>
+  </data>
+  <data name="FieldFrameRate" xml:space="preserve">
+    <value>Kadr chastotasi</value>
+  </data>
+  <data name="QualityHint" xml:space="preserve">
+    <value>Sifat 35–85 oralig'ida avtomatik moslashadi. 60 FPS faqat tarmoq va monitor yetarli bo'lsa tanlanishi kerak.</value>
+  </data>
+  <data name="QualityFast" xml:space="preserve">
+    <value>Tezkor — 960 px, past sifat</value>
+  </data>
+  <data name="QualityBalanced" xml:space="preserve">
+    <value>Balanslangan — 1280 px</value>
+  </data>
+  <data name="QualityHigh" xml:space="preserve">
+    <value>Sifatli — 1920 px</value>
+  </data>
+  <data name="QualityFullDisplay" xml:space="preserve">
+    <value>To'liq displey o'lchami</value>
+  </data>
+  <data name="QualityBalancedFallback" xml:space="preserve">
+    <value>Balanslangan</value>
+  </data>
+  <data name="Fps30Option" xml:space="preserve">
+    <value>30 FPS (tavsiya)</value>
+  </data>
+  <data name="Fps60Option" xml:space="preserve">
+    <value>60 FPS (tajriba)</value>
+  </data>
+
+  <!-- Privacy -->
+  <data name="SectionPrivacy" xml:space="preserve">
+    <value>Maxfiylik</value>
+  </data>
+  <data name="PrivacyBody" xml:space="preserve">
+    <value>Ekran kadrlari faqat aktiv sessiya davomida TLS orqali uzatiladi. Ular diskka yozilmaydi, bulutga yuborilmaydi va dastur yopilgach saqlanmaydi.</value>
+  </data>
+  <data name="PrivacyNoInboundPort" xml:space="preserve">
+    <value>Windows'da kiruvchi port ochilmaydi: PC monitorning TLS serveriga chiquvchi mijoz sifatida ulanadi.</value>
+  </data>
+
+  <!-- Session state card -->
+  <data name="SectionSessionState" xml:space="preserve">
+    <value>Sessiya holati</value>
+  </data>
+  <data name="DiagLabelMonitor" xml:space="preserve">
+    <value>Monitor</value>
+  </data>
+  <data name="DiagLabelTls" xml:space="preserve">
+    <value>TLS</value>
+  </data>
+  <data name="DiagLabelCertificate" xml:space="preserve">
+    <value>Sertifikat</value>
+  </data>
+  <data name="CertificateTooltip" xml:space="preserve">
+    <value>TLS sertifikatining SHA-256 barmoq izi</value>
+  </data>
+  <data name="DiagLabelSessionId" xml:space="preserve">
+    <value>Sessiya ID</value>
+  </data>
+
+  <!-- Diagnostics -->
+  <data name="SectionDiagnostics" xml:space="preserve">
+    <value>Diagnostika</value>
+  </data>
+  <data name="MetricFps" xml:space="preserve">
+    <value>KADR/S (O'LCHANGAN)</value>
+  </data>
+  <data name="MetricLatency" xml:space="preserve">
+    <value>RTT, MS (O'LCHANGAN)</value>
+  </data>
+  <data name="MetricQuality" xml:space="preserve">
+    <value>JPEG SIFATI</value>
+  </data>
+  <data name="DiagLabelFrameSize" xml:space="preserve">
+    <value>Kadr o'lchami</value>
+  </data>
+  <data name="DiagLabelFrames" xml:space="preserve">
+    <value>Yuborilgan / tushirilgan</value>
+  </data>
+  <data name="DiagLabelUptime" xml:space="preserve">
+    <value>Sessiya davomiyligi</value>
+  </data>
+  <data name="DiagLabelErrors" xml:space="preserve">
+    <value>Protokol xatolari / limit</value>
+  </data>
+  <data name="DiagLabelQueue" xml:space="preserve">
+    <value>Kutayotgan kadr</value>
+  </data>
+  <data name="DiagLabelInput" xml:space="preserve">
+    <value>Sensorli kirish</value>
+  </data>
+  <data name="SectionLog" xml:space="preserve">
+    <value>Voqealar jurnali</value>
+  </data>
+
+  <!-- Footer -->
+  <data name="FooterVersion" xml:space="preserve">
+    <value>v1.0 · protokol v1</value>
+  </data>
+  <data name="FooterNote" xml:space="preserve">
+    <value>Bulut serveri va internet talab qilinmaydi · Ekran saqlanmaydi · Har ikki tomonda Uzish tugmasi mavjud</value>
+  </data>
+
+  <!-- Runtime session state headlines and details -->
+  <data name="ConnectionStateIdleBadge" xml:space="preserve">
+    <value>Bo'sh</value>
+  </data>
+  <data name="ConnectionStateIdleHeadline" xml:space="preserve">
+    <value>Ulanish kutilmoqda</value>
+  </data>
+  <data name="ConnectionStateIdleDetail" xml:space="preserve">
+    <value>Monitorni toping yoki IP va kodni qo'lda kiriting.</value>
+  </data>
+  <data name="ConnectionStateConnectingBadge" xml:space="preserve">
+    <value>Ulanmoqda</value>
+  </data>
+  <data name="ConnectionStateConnectingHeadline" xml:space="preserve">
+    <value>Monitor bilan aloqa o'rnatilmoqda</value>
+  </data>
+  <data name="ConnectionStateConnectingDetail" xml:space="preserve">
+    <value>{0}:{1} — TLS handshake va kod tekshiruvi.</value>
+  </data>
+  <data name="ConnectionStateRejectedBadge" xml:space="preserve">
+    <value>Rad etildi</value>
+  </data>
+  <data name="ConnectionStateRejectedHeadline" xml:space="preserve">
+    <value>Ulanish tasdiqlanmadi</value>
+  </data>
+  <data name="ConnectionStateApprovedBadge" xml:space="preserve">
+    <value>Tasdiqlandi</value>
+  </data>
+  <data name="ConnectionStateApprovedHeadline" xml:space="preserve">
+    <value>Sessiya boshlanmoqda</value>
+  </data>
+  <data name="ConnectionStateApprovedDetail" xml:space="preserve">
+    <value>Monitor tasdiqladi. TLS himoyalangan kanal tayyorlanmoqda.</value>
+  </data>
+  <data name="ConnectionStateActiveBadge" xml:space="preserve">
+    <value>Faol</value>
+  </data>
+  <data name="ConnectionStateActiveHeadline" xml:space="preserve">
+    <value>Ekran uzatilmoqda</value>
+  </data>
+  <data name="ConnectionStateActiveDetail" xml:space="preserve">
+    <value>{0} → {1}. Sensorli boshqaruv faol.</value>
+  </data>
+  <data name="ConnectionStateCanceledHeadline" xml:space="preserve">
+    <value>Ulanish bekor qilindi</value>
+  </data>
+  <data name="ConnectionStateCanceledDetail" xml:space="preserve">
+    <value>Yangi kod bilan qayta urinishingiz mumkin.</value>
+  </data>
+  <data name="ConnectionStateErrorBadge" xml:space="preserve">
+    <value>Xatolik</value>
+  </data>
+  <data name="ConnectionStateFailedHeadline" xml:space="preserve">
+    <value>Ulanish amalga oshmadi</value>
+  </data>
+  <data name="ConnectionStateIncompatibleBadge" xml:space="preserve">
+    <value>Mos emas</value>
+  </data>
+  <data name="ConnectionStateIncompatibleHeadline" xml:space="preserve">
+    <value>Protokol versiyasi mos emas</value>
+  </data>
+  <data name="ConnectionStateIncompatibleDetail" xml:space="preserve">
+    <value>Monitor protokol v{0}, dastur v{1} kutmoqda.</value>
+  </data>
+  <data name="ConnectionStateCaptureFailedHeadline" xml:space="preserve">
+    <value>Ekran uzatish to'xtadi</value>
+  </data>
+  <data name="ConnectionStateCaptureFailedDetail" xml:space="preserve">
+    <value>Capture xatosi tufayli sessiya yopildi. Qayta ulanishdan oldin jurnalni tekshiring.</value>
+  </data>
+  <data name="ConnectionStateEndedBadge" xml:space="preserve">
+    <value>Tugadi</value>
+  </data>
+  <data name="ConnectionStateEndedHeadline" xml:space="preserve">
+    <value>Sessiya yakunlandi</value>
+  </data>
+  <data name="ConnectionStateEndedErrorHeadline" xml:space="preserve">
+    <value>Sessiya xatolik bilan yopildi</value>
+  </data>
+  <data name="ConnectionStateDisconnectingBadge" xml:space="preserve">
+    <value>Uzilmoqda</value>
+  </data>
+  <data name="ConnectionStateDisconnectingHeadline" xml:space="preserve">
+    <value>Ulanish uzilmoqda</value>
+  </data>
+  <data name="ConnectionStateDisconnectingDetail" xml:space="preserve">
+    <value>Monitor bilan sessiya xavfsiz yopilmoqda…</value>
+  </data>
+  <data name="ConnectionStateDisconnectedHeadline" xml:space="preserve">
+    <value>Ulanish uzildi</value>
+  </data>
+  <data name="ConnectionStateDisconnectedDetail" xml:space="preserve">
+    <value>Ekran uzatish to'xtatildi. Qayta ulanish uchun yangi kod kerak.</value>
+  </data>
+  <data name="ConnectButtonBusy" xml:space="preserve">
+    <value>Ulanmoqda…</value>
+  </data>
+
+  <!-- Form validation -->
+  <data name="ValidationHostMissingHeadline" xml:space="preserve">
+    <value>Monitor manzili kiritilmagan</value>
+  </data>
+  <data name="ValidationHostMissingDetail" xml:space="preserve">
+    <value>Ro'yxatdan monitor tanlang yoki IP manzilni qo'lda kiriting.</value>
+  </data>
+  <data name="ValidationHostInvalidHeadline" xml:space="preserve">
+    <value>Manzil noto'g'ri</value>
+  </data>
+  <data name="ValidationHostInvalidDetail" xml:space="preserve">
+    <value>IP manzil (masalan 192.168.1.50) yoki to'g'ri host nomi kiriting.</value>
+  </data>
+  <data name="ValidationPortInvalidHeadline" xml:space="preserve">
+    <value>Port noto'g'ri</value>
+  </data>
+  <data name="ValidationPortInvalidDetail" xml:space="preserve">
+    <value>TLS port 1–65535 oralig'ida bo'lishi kerak (standart 47821).</value>
+  </data>
+  <data name="ValidationCodeIncompleteHeadline" xml:space="preserve">
+    <value>Kod to'liq emas</value>
+  </data>
+  <data name="ValidationCodeIncompleteDetail" xml:space="preserve">
+    <value>Monitor ekranidagi 6 xonali kodni kiriting.</value>
+  </data>
+  <data name="ValidationDisplayMissingHeadline" xml:space="preserve">
+    <value>Displey tanlanmagan</value>
+  </data>
+  <data name="ValidationDisplayMissingDetail" xml:space="preserve">
+    <value>Uzatiladigan displeyni tanlang.</value>
+  </data>
+
+  <!-- Monitor rejection reasons -->
+  <data name="RejectInvalidCode" xml:space="preserve">
+    <value>Kod xato. Monitor ekranidagi amaldagi kodni qayta kiriting.</value>
+  </data>
+  <data name="RejectExpiredCode" xml:space="preserve">
+    <value>Kodning 120 soniyalik muddati tugagan. Monitorda «Yangi kod» tugmasini bosing.</value>
+  </data>
+  <data name="RejectTooManyAttempts" xml:space="preserve">
+    <value>Juda ko'p xato urinish. Monitor 30 soniya bloklangan, yangi kod kutiladi.</value>
+  </data>
+  <data name="RejectApprovalTimeout" xml:space="preserve">
+    <value>Monitor 90 soniya ichida ulanishni tasdiqlamadi.</value>
+  </data>
+  <data name="RejectUserRejected" xml:space="preserve">
+    <value>Monitor foydalanuvchisi ulanishni rad etdi.</value>
+  </data>
+  <data name="RejectBusy" xml:space="preserve">
+    <value>Monitorda boshqa faol sessiya bor. Avval uni uzing.</value>
+  </data>
+  <data name="RejectProtocolMismatch" xml:space="preserve">
+    <value>Protokol versiyalari mos emas. Ikkala dasturni yangilang.</value>
+  </data>
+  <data name="RejectInvalidRequest" xml:space="preserve">
+    <value>So'rov monitor tomonidan qabul qilinmadi.</value>
+  </data>
+  <data name="RejectUnknownReason" xml:space="preserve">
+    <value>Monitor ulanishni rad etdi. Sabab: {0}</value>
+  </data>
+  <data name="RejectReasonUnspecified" xml:space="preserve">
+    <value>sabab ko'rsatilmagan</value>
+  </data>
+  <data name="RejectReasonUnknown" xml:space="preserve">
+    <value>noma'lum</value>
+  </data>
+
+  <!-- Connection error details -->
+  <data name="ErrorFingerprintMismatch" xml:space="preserve">
+    <value>TLS sertifikat barmoq izi discovery javobiga mos emas. Monitorda kodni yangilang, PC ro'yxatini qayta qidiring va qayta ulaning.</value>
+  </data>
+  <data name="ErrorTlsHandshake" xml:space="preserve">
+    <value>TLS handshake amalga oshmadi. Monitor TLS serveri ishlayotganini va sertifikat o'zgargan bo'lsa ro'yxatni yangilang.</value>
+  </data>
+  <data name="ErrorMonitorTimeout" xml:space="preserve">
+    <value>Monitor javob bermadi. IP/port, bir xil Wi-Fi tarmog'i va monitor serverini tekshiring.</value>
+  </data>
+  <data name="ErrorTcpConnectStage" xml:space="preserve">
+    <value>TCP ulanish o'rnatilmadi ({0} bosqichida). IP manzil, 47821-port, bir xil tarmoq va monitor serverini tekshiring. Windows firewall odatda chiquvchi ulanishni to'smaydi.</value>
+  </data>
+  <data name="ErrorConnectTimeout" xml:space="preserve">
+    <value>TCP ulanish vaqti tugadi. Monitor Wi-Fi quvvat tejash rejimida bo'lishi yoki tarmoq sekin bo'lishi mumkin; dastur bir marta avtomatik qayta urinadi.</value>
+  </data>
+  <data name="ErrorTlsTimeout" xml:space="preserve">
+    <value>TLS handshake vaqti tugadi. Monitor band yoki tarmoq sekin bo'lishi mumkin; qayta urinib ko'ring.</value>
+  </data>
+  <data name="ErrorPairingTimeout" xml:space="preserve">
+    <value>Kod tekshiruvi uchun javob kelmadi. Monitor ekranidagi kod amaldaligini tekshirib, qayta ulaning.</value>
+  </data>
+  <data name="ErrorApprovalTimeout" xml:space="preserve">
+    <value>Monitor 90 soniya ichida ulanishni tasdiqlamadi. Monitorda «Qabul qilish» tugmasini bosing.</value>
+  </data>
+  <data name="ErrorSessionStartTimeout" xml:space="preserve">
+    <value>Monitor sessiya boshlanishini tasdiqlamadi (session.ready kelmadi). Monitorda ilova faol va ekran yoniq ekanini tekshirib, qayta urinib ko'ring.</value>
+  </data>
+  <data name="ErrorProtocol" xml:space="preserve">
+    <value>Protokol xatosi: {0}</value>
+  </data>
+  <data name="ErrorNetworkLostStage" xml:space="preserve">
+    <value>Tarmoq aloqasi uzildi ({0} bosqichida): {1}</value>
+  </data>
+  <data name="ErrorUnknownStage" xml:space="preserve">
+    <value>Ulanish xatosi ({0} bosqichida): {1}</value>
+  </data>
+
+  <!-- Diagnostics values and formats -->
+  <data name="PlaceholderDash" xml:space="preserve">
+    <value>—</value>
+  </data>
+  <data name="MonitorValueFormat" xml:space="preserve">
+    <value>{0} ({1}:{2})</value>
+  </data>
+  <data name="TlsValueFormat" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="FrameSizeValueFormat" xml:space="preserve">
+    <value>{0}×{1}</value>
+  </data>
+  <data name="FramesValueFormat" xml:space="preserve">
+    <value>{0:N0} / {1:N0} ({2:F1} MB)</value>
+  </data>
+  <data name="ErrorsValueFormat" xml:space="preserve">
+    <value>{0} (rad: {1}, limit: {2})</value>
+  </data>
+  <data name="InputValueFormat" xml:space="preserve">
+    <value>xato: {0} · oxirgi: {1:F2} ms</value>
+  </data>
+  <data name="FramesInitialValue" xml:space="preserve">
+    <value>0 / 0</value>
+  </data>
+  <data name="UptimeInitialValue" xml:space="preserve">
+    <value>00:00</value>
+  </data>
+  <data name="ErrorsInitialValue" xml:space="preserve">
+    <value>0 (rad: 0, limit: 0)</value>
+  </data>
+  <data name="InputInitialValue" xml:space="preserve">
+    <value>xato: 0 · oxirgi: — ms</value>
+  </data>
+
+  <!-- Log lines -->
+  <data name="LogAppStarted" xml:space="preserve">
+    <value>Dastur ishga tushdi. Faqat LAN rejimi, bulut ishlatilmaydi.</value>
+  </data>
+  <data name="LogDiscoveryUnexpectedError" xml:space="preserve">
+    <value>Discovery kutilmagan xatosi: {0}: {1}</value>
+  </data>
+  <data name="LogDisplaysDetected" xml:space="preserve">
+    <value>Displeylar aniqlandi: {0} ta.</value>
+  </data>
+  <data name="LogNoDisplays" xml:space="preserve">
+    <value>Displey topilmadi. Windows sessiyasi faol ekanini tekshiring.</value>
+  </data>
+  <data name="LogDisplayEnumerationError" xml:space="preserve">
+    <value>Displeyni aniqlash xatosi: {0}: {1}</value>
+  </data>
+  <data name="LogDiscoveryNoMonitor" xml:space="preserve">
+    <value>Discovery: mos monitor topilmadi.</value>
+  </data>
+  <data name="LogDiscoveryMonitor" xml:space="preserve">
+    <value>Discovery: {0} — {1} ({2}).</value>
+  </data>
+  <data name="LogDiscoveryError" xml:space="preserve">
+    <value>Discovery xatosi: {0}: {1}</value>
+  </data>
+  <data name="LogMonitorSelected" xml:space="preserve">
+    <value>Tanlandi: {0} — {1}.</value>
+  </data>
+  <data name="LogConnectTaskUnexpectedError" xml:space="preserve">
+    <value>Ulanish oqimining kutilmagan xatosi: {0}: {1}</value>
+  </data>
+  <data name="LogConnectStarted" xml:space="preserve">
+    <value>Ulanish boshlandi: {0}:{1}, displey {2}×{3}.</value>
+  </data>
+  <data name="LogMonitorRejected" xml:space="preserve">
+    <value>Monitor ulanishni rad etdi: {0}.</value>
+  </data>
+  <data name="LogMonitorApproved" xml:space="preserve">
+    <value>Monitor tasdiqladi: {0}.</value>
+  </data>
+  <data name="LogSessionActive" xml:space="preserve">
+    <value>Sessiya faol. Monitor: {0}.</value>
+  </data>
+  <data name="LogConnectCanceled" xml:space="preserve">
+    <value>Ulanish foydalanuvchi tomonidan bekor qilindi.</value>
+  </data>
+  <data name="LogConnectionErrorStage" xml:space="preserve">
+    <value>Ulanish xatosi ({0} bosqichida): {1}: {2}</value>
+  </data>
+  <data name="LogConnectError" xml:space="preserve">
+    <value>Ulanish xatosi: {0}: {1}</value>
+  </data>
+  <data name="LogCaptureStarted" xml:space="preserve">
+    <value>Capture boshlandi: {0}, maks. {1} px, {2} FPS.</value>
+  </data>
+  <data name="LogCaptureError" xml:space="preserve">
+    <value>Capture xatosi: {0}: {1}</value>
+  </data>
+  <data name="LogReleaseButtonsError" xml:space="preserve">
+    <value>Tugmalarni bo'shatish xatosi: {0}</value>
+  </data>
+  <data name="LogInputApplyFailed" xml:space="preserve">
+    <value>Sensor amali qo'llanmadi ({0}): {1}: {2}.</value>
+  </data>
+  <data name="LogSessionContinues" xml:space="preserve">
+    <value>Sessiya davom etmoqda. Sabab odatda administrator oynasi faol bo'lishi yoki kirishni in'ektsiya qilish bloklanishidir.</value>
+  </data>
+  <data name="InputIssueLastActionFailed" xml:space="preserve">
+    <value>Oxirgi sensor amali qo'llanmadi: {0}</value>
+  </data>
+  <data name="SessionEndUserDisconnect" xml:space="preserve">
+    <value>Foydalanuvchi ulanishni uzdi.</value>
+  </data>
+  <data name="SessionEndPeerClosed" xml:space="preserve">
+    <value>Monitor ulanishni yopdi.</value>
+  </data>
+  <data name="SessionEndPeerDisconnect" xml:space="preserve">
+    <value>Monitor ulanishni uzdi.</value>
+  </data>
+  <data name="SessionEndPeerSessionEnded" xml:space="preserve">
+    <value>Monitor sessiyani tugatdi.</value>
+  </data>
+  <data name="SessionEndPeerError" xml:space="preserve">
+    <value>Monitor xatosi: {0}</value>
+  </data>
+  <data name="SessionEndPeerTimeout" xml:space="preserve">
+    <value>Monitor bilan aloqa vaqti tugadi (heartbeat javobsiz qoldi).</value>
+  </data>
+  <data name="SessionEndProtocolError" xml:space="preserve">
+    <value>Protokol xatosi: {0}</value>
+  </data>
+  <data name="SessionEndTransportError" xml:space="preserve">
+    <value>Aloqa uzildi (tarmoq yoki monitor tomoni yopildi).</value>
+  </data>
+  <data name="SessionEndVideoSendFailed" xml:space="preserve">
+    <value>Video uzatish to'xtadi (transport xatosi).</value>
+  </data>
+  <data name="SessionEndHeartbeatError" xml:space="preserve">
+    <value>Aloqa nazorati xatosi (heartbeat).</value>
+  </data>
+  <data name="SessionEndUnknown" xml:space="preserve">
+    <value>Sessiya tugadi ({0}).</value>
+  </data>
+  <data name="LogSessionEnded" xml:space="preserve">
+    <value>Sessiya tugadi: {0}</value>
+  </data>
+  <data name="LogSessionEndDetail" xml:space="preserve">
+    <value>Sessiya diagnostikasi: {0}</value>
+  </data>
+  <data name="LogSessionEndedWithException" xml:space="preserve">
+    <value>Sessiya tugadi: {0} ({1}: {2})</value>
+  </data>
+  <data name="LogDisconnectError" xml:space="preserve">
+    <value>Uzish xatosi: {0}: {1}</value>
+  </data>
+  <data name="LogSessionCloseError" xml:space="preserve">
+    <value>Sessiyani yopish xatosi: {0}: {1}</value>
+  </data>
+  <data name="LogCaptureStopped" xml:space="preserve">
+    <value>Capture to'xtatildi. Oxirgi o'lcham: {0}×{1}.</value>
+  </data>
+
+  <!-- Input action names -->
+  <data name="InputActionClick" xml:space="preserve">
+    <value>bosish</value>
+  </data>
+  <data name="InputActionDown" xml:space="preserve">
+    <value>bosib turish</value>
+  </data>
+  <data name="InputActionMove" xml:space="preserve">
+    <value>surish</value>
+  </data>
+  <data name="InputActionUp" xml:space="preserve">
+    <value>qo'yib yuborish</value>
+  </data>
+  <data name="InputActionRightClick" xml:space="preserve">
+    <value>o'ng klik</value>
+  </data>
+  <data name="InputActionScroll" xml:space="preserve">
+    <value>aylantirish</value>
+  </data>
+  <data name="InputActionCancel" xml:space="preserve">
+    <value>bekor qilish</value>
+  </data>
+
+  <!-- Services and runtime fragments -->
+  <data name="DiscoverySearching" xml:space="preserve">
+    <value>LAN qidirilmoqda… (2,5 soniya)</value>
+  </data>
+  <data name="DiscoveryNotFound" xml:space="preserve">
+    <value>Monitor topilmadi. IP manzilni qo'lda kiriting.</value>
+  </data>
+  <data name="DiscoveryNotFoundWithError" xml:space="preserve">
+    <value>Monitor topilmadi: {0}</value>
+  </data>
+  <data name="DiscoveryFoundCount" xml:space="preserve">
+    <value>{0} ta monitor topildi. Ro'yxatdan tanlang yoki IP kiriting.</value>
+  </data>
+  <data name="DiscoverySearchError" xml:space="preserve">
+    <value>Qidirish xatosi: {0}</value>
+  </data>
+  <data name="DiscoveryProtocolMismatchHint" xml:space="preserve">
+    <value>Bu monitor boshqa protokol versiyasida. Yangilanish kerak.</value>
+  </data>
+  <data name="MonitorFallbackName" xml:space="preserve">
+    <value>Monitor</value>
+  </data>
+  <data name="DisplayLabelFormat" xml:space="preserve">
+    <value>Displey {0}: {1}×{2}{3}</value>
+  </data>
+  <data name="DisplayLabelPrimarySuffix" xml:space="preserve">
+    <value> (asosiy)</value>
+  </data>
+  <data name="SendInputFailed" xml:space="preserve">
+    <value>Windows SendInput muvaffaqiyatsiz bo'ldi.</value>
+  </data>
+</root>

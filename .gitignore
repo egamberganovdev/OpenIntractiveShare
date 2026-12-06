@@ -1,0 +1,42 @@
+# Build outputs
+**/bin/
+**/obj/
+**/build/
+.gradle/
+.gradle-cache/
+.kotlin/
+kotlin-js-store/
+local.properties
+*.user
+*.suo
+*.userprefs
+.vs/
+.idea/
+*.iml
+
+# Generated distribution artifacts (build them with the BAT scripts)
+dist/pc/*
+dist/android/*
+dist/installer/*
+!dist/pc/.gitkeep
+!dist/android/.gitkeep
+!dist/installer/.gitkeep
+
+# Signing material and secrets
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+*.p12
+*.pfx
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# Logs and temporary captures
+*.log
+captures/
+frames/

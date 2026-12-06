@@ -1,0 +1,418 @@
+<Window x:Class="OpenInteractiveShare.Pc.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:OpenInteractiveShare.Pc.Localization"
+        Title="{loc:Loc Key=WindowTitle}"
+        Width="1280" Height="860" MinWidth="1080" MinHeight="700"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgBrush}"
+        Loaded="Window_Loaded"
+        Closing="Window_Closing">
+    <Window.Resources>
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="18" />
+            <Setter Property="Margin" Value="0,0,0,14" />
+        </Style>
+
+        <Style x:Key="SectionTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,0,0,10" />
+        </Style>
+
+        <Style x:Key="Hint" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+        </Style>
+
+        <Style x:Key="SecondaryButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Background" Value="{StaticResource Surface2Brush}" />
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+        </Style>
+
+        <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Background" Value="{StaticResource DangerBrush}" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+
+        <Style x:Key="MetricValue" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="22" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="FontFamily" Value="Consolas" />
+        </Style>
+
+        <Style x:Key="MetricLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+            <Setter Property="FontSize" Value="10.5" />
+            <Setter Property="Margin" Value="0,2,0,0" />
+        </Style>
+
+        <Style x:Key="DiagLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <Style x:Key="DiagValue" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Consolas" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Border Grid.Row="0" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}"
+                BorderThickness="0,0,0,1" Padding="24,16">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Background="#132A4A" BorderBrush="#1E4D8C" BorderThickness="1"
+                            CornerRadius="999" Padding="12,5" Margin="0,0,8,0">
+                        <TextBlock Text="{loc:Loc Key=ChipLanTls}" FontSize="11" FontWeight="SemiBold"
+                                   Foreground="#93C5FD" />
+                    </Border>
+                    <Border Background="#12281C" BorderBrush="#245C3B" BorderThickness="1"
+                            CornerRadius="999" Padding="12,5">
+                        <TextBlock Text="{loc:Loc Key=ChipNoAdmin}" FontSize="11"
+                                   Foreground="#86EFAC" />
+                    </Border>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="{loc:Loc Key=AppName}" FontSize="23" FontWeight="Bold" />
+                    <TextBlock Text="{loc:Loc Key=AppSubtitle}"
+                               Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,3,0,0" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Active session banner -->
+        <Border x:Name="SharingBanner" Grid.Row="1" Background="#7F1D1D" BorderBrush="#B91C1C"
+                BorderThickness="0,0,0,1" Padding="24,8" Visibility="Collapsed">
+            <DockPanel>
+                <TextBlock Text="{loc:Loc Key=SharingBannerText}" FontWeight="Bold" Foreground="#FEE2E2"
+                           FontSize="12" VerticalAlignment="Center" />
+                <TextBlock x:Name="SharingBannerText" DockPanel.Dock="Right" Foreground="#FCA5A5"
+                           FontSize="12" VerticalAlignment="Center" Margin="16,0,0,0" />
+            </DockPanel>
+        </Border>
+
+        <!-- Main content -->
+        <Grid Grid.Row="2" Margin="24,18,24,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="452" />
+                <ColumnDefinition Width="18" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Left: setup -->
+            <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <DockPanel>
+                                <Button x:Name="RefreshButton" DockPanel.Dock="Right" Content="{loc:Loc Key=MonitorSearchButton}"
+                                        Style="{StaticResource SecondaryButton}" Padding="12,6"
+                                        MinHeight="30" Click="RefreshButton_Click" />
+                                <TextBlock Text="{loc:Loc Key=SectionFindMonitor}" Style="{StaticResource SectionTitle}"
+                                           VerticalAlignment="Center" Margin="0" />
+                            </DockPanel>
+                            <TextBlock x:Name="DiscoveryStatusText" Text="{loc:Loc Key=DiscoveryNotStarted}"
+                                       Style="{StaticResource Hint}" Margin="0,8,0,8" />
+                            <ListView x:Name="MonitorList" Height="156" SelectionChanged="MonitorList_SelectionChanged">
+                                <ListView.View>
+                                    <GridView>
+                                        <GridViewColumn Header="{loc:Loc Key=ColumnName}" Width="150"
+                                                        DisplayMemberBinding="{Binding Name}" />
+                                        <GridViewColumn Header="{loc:Loc Key=ColumnAddress}" Width="158"
+                                                        DisplayMemberBinding="{Binding Endpoint}" />
+                                        <GridViewColumn Header="{loc:Loc Key=ColumnStatus}" Width="100"
+                                                        DisplayMemberBinding="{Binding Status}" />
+                                    </GridView>
+                                </ListView.View>
+                            </ListView>
+                            <TextBlock Text="{loc:Loc Key=DiscoveryHint}"
+                                       Style="{StaticResource Hint}" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="{loc:Loc Key=SectionConnect}" Style="{StaticResource SectionTitle}" />
+
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="92" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="{loc:Loc Key=FieldMonitorHost}" Style="{StaticResource FieldLabel}" />
+                                    <TextBox x:Name="HostTextBox" Height="38" VerticalContentAlignment="Center"
+                                             ToolTip="{loc:Loc Key=HostTooltip}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="{loc:Loc Key=FieldTlsPort}" Style="{StaticResource FieldLabel}" />
+                                    <TextBox x:Name="PortTextBox" Height="38" Text="47821"
+                                             VerticalContentAlignment="Center" />
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock Text="{loc:Loc Key=FieldPairingCode}" Style="{StaticResource FieldLabel}" />
+                            <TextBox x:Name="PairingCodeTextBox" Height="50" MaxLength="6"
+                                     FontFamily="Consolas" FontSize="26" FontWeight="Bold"
+                                     HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                     PreviewTextInput="PairingCode_PreviewTextInput"
+                                     DataObject.Pasting="PairingCode_Pasting"
+                                     KeyDown="PairingCode_KeyDown"
+                                     ToolTip="{loc:Loc Key=PairingCodeTooltip}" />
+                            <TextBlock Text="{loc:Loc Key=PairingCodeHint}"
+                                       Style="{StaticResource Hint}" Margin="0,6,0,12" />
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Button x:Name="ConnectButton" Grid.Column="0" Content="{loc:Loc Key=ConnectButton}"
+                                        Height="42" Click="ConnectButton_Click" />
+                                <Button x:Name="DisconnectButton" Grid.Column="2" Content="{loc:Loc Key=DisconnectButton}"
+                                        Height="42" Style="{StaticResource DangerButton}"
+                                        IsEnabled="False" Click="DisconnectButton_Click" />
+                            </Grid>
+
+                            <Border Background="#0F2A1D" BorderBrush="#1D5A3A" BorderThickness="1"
+                                    CornerRadius="8" Padding="10,8" Margin="0,12,0,0">
+                                <TextBlock Text="{loc:Loc Key=ApprovalHint}"
+                                           Foreground="#86EFAC" FontSize="11" TextWrapping="Wrap" />
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="{loc:Loc Key=SectionDisplayQuality}" Style="{StaticResource SectionTitle}" />
+
+                            <TextBlock Text="{loc:Loc Key=FieldDisplay}" Style="{StaticResource FieldLabel}" />
+                            <ComboBox x:Name="DisplayComboBox" Height="38" Margin="0,0,0,10" />
+
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="132" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="{loc:Loc Key=FieldQualityMode}" Style="{StaticResource FieldLabel}" />
+                                    <ComboBox x:Name="QualityComboBox" Height="38" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="{loc:Loc Key=FieldFrameRate}" Style="{StaticResource FieldLabel}" />
+                                    <ComboBox x:Name="FpsComboBox" Height="38" />
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock Text="{loc:Loc Key=QualityHint}"
+                                       Style="{StaticResource Hint}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Margin="0">
+                        <StackPanel>
+                            <TextBlock Text="{loc:Loc Key=SectionPrivacy}" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="{loc:Loc Key=PrivacyBody}"
+                                       Style="{StaticResource Hint}" />
+                            <TextBlock Text="{loc:Loc Key=PrivacyNoInboundPort}"
+                                       Style="{StaticResource Hint}" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Right: status + diagnostics -->
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Style="{StaticResource Card}">
+                    <StackPanel>
+                        <DockPanel>
+                            <TextBlock Text="{loc:Loc Key=SectionSessionState}" FontSize="12" Foreground="{StaticResource MutedBrush}"
+                                       VerticalAlignment="Center" />
+                            <Border x:Name="StateBadge" DockPanel.Dock="Right" Background="#334155"
+                                    CornerRadius="999" Padding="12,5">
+                                <TextBlock x:Name="StateText" Text="{loc:Loc Key=ConnectionStateIdleBadge}" FontSize="11" FontWeight="Bold"
+                                           Foreground="White" />
+                            </Border>
+                        </DockPanel>
+
+                        <TextBlock x:Name="HeadlineText" Text="{loc:Loc Key=ConnectionStateIdleHeadline}"
+                                   FontSize="24" FontWeight="Bold" Margin="0,12,0,4" />
+                        <TextBlock x:Name="DetailText"
+                                   Text="{loc:Loc Key=ConnectionStateIdleDetail}"
+                                   Foreground="{StaticResource MutedBrush}" FontSize="12.5"
+                                   TextWrapping="Wrap" />
+
+                        <Border Background="{StaticResource Surface2Brush}" CornerRadius="8"
+                                Padding="12" Margin="0,14,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="112" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:Loc Key=DiagLabelMonitor}" Style="{StaticResource DiagLabel}" />
+                                <TextBlock x:Name="MonitorValueText" Grid.Row="0" Grid.Column="1" Text="{loc:Loc Key=PlaceholderDash}"
+                                           Style="{StaticResource DiagValue}" />
+
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="{loc:Loc Key=DiagLabelTls}" Style="{StaticResource DiagLabel}"
+                                           Margin="0,7,0,0" />
+                                <TextBlock x:Name="TlsValueText" Grid.Row="1" Grid.Column="1" Text="{loc:Loc Key=PlaceholderDash}"
+                                           Style="{StaticResource DiagValue}" Margin="0,7,0,0" />
+
+                                <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:Loc Key=DiagLabelCertificate}" Style="{StaticResource DiagLabel}"
+                                           Margin="0,7,0,0" />
+                                <TextBlock x:Name="CertificateValueText" Grid.Row="2" Grid.Column="1" Text="{loc:Loc Key=PlaceholderDash}"
+                                           Style="{StaticResource DiagValue}" Margin="0,7,0,0"
+                                           ToolTip="{loc:Loc Key=CertificateTooltip}" />
+
+                                <TextBlock Grid.Row="3" Grid.Column="0" Text="{loc:Loc Key=DiagLabelSessionId}" Style="{StaticResource DiagLabel}"
+                                           Margin="0,7,0,0" />
+                                <TextBlock x:Name="SessionIdValueText" Grid.Row="3" Grid.Column="1" Text="{loc:Loc Key=PlaceholderDash}"
+                                           Style="{StaticResource DiagValue}" Margin="0,7,0,0" />
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Row="1" Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="{loc:Loc Key=SectionDiagnostics}" Style="{StaticResource SectionTitle}" />
+                        <UniformGrid Columns="3" Margin="0,0,0,12">
+                            <Border Background="{StaticResource Surface2Brush}" CornerRadius="8"
+                                    Padding="10" Margin="0,0,8,0">
+                                <StackPanel>
+                                    <TextBlock x:Name="FpsValueText" Text="{loc:Loc Key=PlaceholderDash}" Style="{StaticResource MetricValue}" />
+                                    <TextBlock Text="{loc:Loc Key=MetricFps}" Style="{StaticResource MetricLabel}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Background="{StaticResource Surface2Brush}" CornerRadius="8"
+                                    Padding="10" Margin="0,0,8,0">
+                                <StackPanel>
+                                    <TextBlock x:Name="LatencyValueText" Text="{loc:Loc Key=PlaceholderDash}" Style="{StaticResource MetricValue}" />
+                                    <TextBlock Text="{loc:Loc Key=MetricLatency}" Style="{StaticResource MetricLabel}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Background="{StaticResource Surface2Brush}" CornerRadius="8" Padding="10">
+                                <StackPanel>
+                                    <TextBlock x:Name="QualityValueText" Text="{loc:Loc Key=PlaceholderDash}" Style="{StaticResource MetricValue}" />
+                                    <TextBlock Text="{loc:Loc Key=MetricQuality}" Style="{StaticResource MetricLabel}" />
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="150" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:Loc Key=DiagLabelFrameSize}" Style="{StaticResource DiagLabel}" />
+                            <TextBlock x:Name="SizeValueText" Grid.Row="0" Grid.Column="1" Text="{loc:Loc Key=PlaceholderDash}"
+                                       Style="{StaticResource DiagValue}" />
+
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="{loc:Loc Key=DiagLabelFrames}"
+                                       Style="{StaticResource DiagLabel}" Margin="0,6,0,0" />
+                            <TextBlock x:Name="FramesValueText" Grid.Row="1" Grid.Column="1" Text="{loc:Loc Key=PlaceholderDash}"
+                                       Style="{StaticResource DiagValue}" Margin="0,6,0,0" />
+
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:Loc Key=DiagLabelUptime}"
+                                       Style="{StaticResource DiagLabel}" Margin="0,6,0,0" />
+                            <TextBlock x:Name="UptimeValueText" Grid.Row="2" Grid.Column="1" Text="{loc:Loc Key=PlaceholderDash}"
+                                       Style="{StaticResource DiagValue}" Margin="0,6,0,0" />
+
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="{loc:Loc Key=DiagLabelErrors}"
+                                       Style="{StaticResource DiagLabel}" Margin="0,6,0,0" />
+                            <TextBlock x:Name="ErrorsValueText" Grid.Row="3" Grid.Column="1" Text="{loc:Loc Key=PlaceholderDash}"
+                                       Style="{StaticResource DiagValue}" Margin="0,6,0,0" />
+
+                            <TextBlock Grid.Row="4" Grid.Column="0" Text="{loc:Loc Key=DiagLabelQueue}" Style="{StaticResource DiagLabel}"
+                                       Margin="0,6,0,0" />
+                            <TextBlock x:Name="QueueValueText" Grid.Row="4" Grid.Column="1" Text="{loc:Loc Key=PlaceholderDash}"
+                                       Style="{StaticResource DiagValue}" Margin="0,6,0,0" />
+
+                            <TextBlock Grid.Row="5" Grid.Column="0" Text="{loc:Loc Key=DiagLabelInput}" Style="{StaticResource DiagLabel}"
+                                       Margin="0,6,0,0" />
+                            <TextBlock x:Name="InputValueText" Grid.Row="5" Grid.Column="1" Text="{loc:Loc Key=PlaceholderDash}"
+                                       Style="{StaticResource DiagValue}" Margin="0,6,0,0" />
+                        </Grid>
+
+                        <TextBlock x:Name="InputIssueText" Margin="0,10,0,0" TextWrapping="Wrap"
+                                   FontSize="11" Foreground="#FCA5A5" Visibility="Collapsed" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Text="{loc:Loc Key=SectionLog}" Style="{StaticResource SectionTitle}" />
+                        <ListBox x:Name="LogList" Grid.Row="1" Background="{StaticResource Surface2Brush}"
+                                 BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                                 FontFamily="Consolas" FontSize="11" Foreground="{StaticResource MutedBrush}"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- Footer -->
+        <Border Grid.Row="3" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0"
+                Padding="24,8">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Text="{loc:Loc Key=FooterVersion}"
+                           Foreground="{StaticResource MutedBrush}" FontSize="10.5" />
+                <TextBlock Text="{loc:Loc Key=FooterNote}"
+                           Foreground="{StaticResource MutedBrush}" FontSize="10.5" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

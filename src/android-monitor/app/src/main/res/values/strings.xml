@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Default interface language: Uzbek (Latin). Every user-facing string of the
+        monitor app lives here; add res/values-<locale>/strings.xml to translate.
+        Technical identifiers (message types, reject reasons) stay in the protocol.
+    -->
+    <string name="app_name">Open Interactive Share</string>
+    <string name="monitor_subtitle">Android monitorini kompyuterga ulang</string>
+    <string name="pairing_code_label">ULANISH KODI</string>
+    <string name="pairing_hint">So‘rov kelganda ulanishni tasdiqlang. Kod faqat 120 soniya amal qiladi.</string>
+    <string name="code_expires">Amal qilish muddati: %1$s</string>
+    <string name="code_locked">Juda ko‘p xato. Qayta urinish: %1$d s</string>
+    <string name="refresh_code">Yangi kod</string>
+    <string name="network_wifi">Wi-Fi: %1$s · Port %2$d</string>
+    <string name="network_no_wifi">Wi-Fi ulanmagan. Sozlamalarda Wi-Fi ni yoqing.</string>
+    <string name="device_info">Qurilma: %1$s · Android %2$s</string>
+    <string name="security_note">Trafik TLS bilan shifrlanadi. Ekran yozib olinmaydi va serverga yuklanmaydi.</string>
+    <string name="pairing_waiting">Monitor tayyor. Kodni PC dasturiga kiriting.</string>
+    <string name="pairing_incoming">Ulanish so‘rovi keldi.</string>
+    <string name="pairing_accepted">Ulanish tasdiqlandi. Sessiya boshlanmoqda…</string>
+    <string name="pairing_rejected">Ulanish rad etildi.</string>
+    <string name="pairing_failed">Kod xato yoki muddati o‘tgan. Yangi kod oling.</string>
+    <string name="unknown_value">noma’lum</string>
+    <string name="server_listening">TLS server %1$s-portda ishga tushdi.</string>
+    <string name="server_start_failed">TLS server ishga tushmadi: %1$s</string>
+    <string name="server_accept_error">Qabul qilish xatosi: %1$s</string>
+    <string name="discovery_listening">Qurilma qidiruvi %1$s-portda tinglanmoqda.</string>
+    <string name="discovery_error">Qidiruv xatosi: %1$s</string>
+    <string name="streaming_status">Ekran uzatilmoqda: %1$s</string>
+    <string name="disconnect">Uzish</string>
+    <string name="right_click">O‘ng klik</string>
+    <string name="touch_hint">Tegish · tortish · uzoq bosish (o‘ng klik) · ikki barmoq bilan aylantirish</string>
+    <string name="diagnostics_waiting">Kadrlar kutilmoqda…</string>
+    <string name="diagnostics_format">FPS: %1$.1f · %2$.1f Mbit/s\n%3$d×%4$d · TLS: %5$s\nSertifikat: %6$s\nAlmashtirilgan kadr: %7$d · Tarmoq: %8$d ms\nQayta ishlash: %9$d ms</string>
+    <string name="approval_title">Ulanish so‘rovi</string>
+    <string name="approval_message">Kod to‘g‘ri kiritildi. “%1$s” kompyuteriga ekran uzatishga ruxsat berasizmi?</string>
+    <string name="approval_detail">Faqat o‘zingiz boshlagan ulanishni tasdiqlang.</string>
+    <string name="accept">Qabul qilish</string>
+    <string name="reject">Rad etish</string>
+    <string name="session_end_user">Ulanish uzildi.</string>
+    <string name="session_end_peer">Kompyuter ulanishni uzdi.</string>
+    <string name="session_end_timeout">Kompyuter bilan aloqa vaqti tugadi.</string>
+    <string name="session_end_protocol">Protokol xatosi: %1$s</string>
+    <string name="session_end_transport">Aloqa uzildi: %1$s</string>
+    <string name="session_end_peer_error">Kompyuter xatosi: %1$s</string>
+    <string name="session_end_app_closed">Ilova yopildi.</string>
+    <string name="pair_rejected_busy">Monitorda allaqachon faol sessiya bor.</string>
+    <string name="pair_rejected_attempts">Juda ko‘p xato urinish. 30 soniyadan so‘ng qayta urinib ko‘ring.</string>
+    <string name="pair_rejected_timeout">Ulanish tasdiqlanmadi: kutish vaqti tugadi.</string>
+    <string name="pair_rejected_protocol">Protokol versiyasi mos emas. Ikkala dasturni yangilang.</string>
+    <string name="pair_rejected_request">So‘rov qabul qilinmadi.</string>
+    <string name="touch_send_failed">Boshqaruv uzatilmadi: sessiya faol emas.</string>
+    <string name="back_to_pairing">Ulanishdan chiqildi.</string>
+</resources>

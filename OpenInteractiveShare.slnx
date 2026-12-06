@@ -1,0 +1,21 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/pc-client/">
+    <Project Path="src/pc-client/OpenInteractiveShare.Pc.Core/OpenInteractiveShare.Pc.Core.csproj" />
+    <Project Path="src/pc-client/OpenInteractiveShare.Pc/OpenInteractiveShare.Pc.csproj" />
+  </Folder>
+  <Folder Name="/src/shared-protocol/">
+    <Project Path="src/shared-protocol/OpenInteractiveShare.Protocol/OpenInteractiveShare.Protocol.csproj" />
+  </Folder>
+  <Folder Name="/tests/" />
+  <Folder Name="/tests/integration/">
+    <Project Path="tests/integration/OpenInteractiveShare.TestHarness/OpenInteractiveShare.TestHarness.csproj" />
+    <Project Path="tests/integration/OpenInteractiveShare.EmulatorProbe/OpenInteractiveShare.EmulatorProbe.csproj" />
+  </Folder>
+  <Folder Name="/tests/pc-tests/">
+    <Project Path="tests/pc-tests/OpenInteractiveShare.Pc.Core.Tests/OpenInteractiveShare.Pc.Core.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/protocol-tests/">
+    <Project Path="tests/protocol-tests/OpenInteractiveShare.Protocol.Tests/OpenInteractiveShare.Protocol.Tests.csproj" />
+  </Folder>
+</Solution>
