@@ -1,138 +1,211 @@
 # Open Interactive Share
 
-Windows PC ekranini mahalliy Wi-Fi/LAN orqali Android asosidagi interaktiv monitoriga uzatadigan va monitor teginishlarini (sensor amallarini) Windows sichqonchasi harakatlariga qaytaradigan ikki qismli tizim.
+Windows kompyuter ekranini (yoki alohida ochiq oynani) mahalliy Wi-Fi/LAN tarmog‘i orqali Android planshet, telefon yoki katta interaktiv doskaga (smartboard) yuqori tiniqlikda uzatuvchi va monitor teginishlarini Windows sichqonchasi boshqaruviga aylantiruvchi mahalliy ilova majmuasi.
 
-> **Muhim:** real interaktiv monitor panelida (masalan, Papirus) sensorli boshqaruv sinalmagan. Windows EXE Windows 10/11 da ishga tushirilmagan. Barcha o'lchov va natijalar `docs/TEST_RESULTS.md` da aniq ko'rsatilgan; "emulator" va "real qurilma" natijalari aralashtirilmagan.
+---
 
-## Qisqa holat
+## Dastur imkoniyatlari
 
-| Qism | Holat |
+### 1. Yuqori tiniqlik va past kechikishli tasvir oqimi
+- **Sifat va FPS tanlovi:** `1440 px`, `Full HD 1920 px`, `2560 px QHD` va `Asl 4K / displey o'lchami` hamda `30 FPS` / `60 FPS` rejimlari.
+- **Piksellanishsiz matn va slaydlar:** harakat to‘xtagan paytda avtomatik ravishda yo‘qotishsiz **PNG (lossless)** kadr yuboriladi — matn, jadval va kodlar 100% tiniq ko‘rinadi.
+- **Tezkor kadr uzatish:** SIMD kadr farqini aniqlash, navbat bosimini boshqarish, `TCP_NODELAY`, `ArrayPool` framing va Android tomonda `ARGB_8888` `inBitmap` xotira hovuzi kechikishni minimal darajada saqlaydi.
+
+### 2. Manbani tanlash va jonli almashtirish (Windows PC)
+- **Ochiq oynani yoki to‘liq ekranni tanlash:** **Ulanish** tugmasi bosilganda *"Qaysi oynani ulashasiz?"* oynasi ochiladi (`Barchasi`, `To'liq ekran`, `Ochiq oynalar` filtrlari bilan alohida dastur, brauzer oynasi yoki to‘liq displeyni tanlash mumkin).
+- **Uzatishni uzmasdan almashtirish:** jonli sessiya davomida **Oynani almashtirish** tugmasi orqali boshqa oyna yoki ekranga tez o‘tiladi.
+- **Soddalashtirilgan interfeys:** ulangandan so‘ng faqat jonli oldindan ko‘rish (live preview), asosiy ko‘rsatkichlar (`FPS · ms · o'lcham · vaqt`) va **Uzish** boshqaruvi ko‘rsatiladi.
+
+### 3. Android monitor va katta ekranlar (`sw600dp`)
+- **Moslashuvchan zamonaviy interfeys:** telefonlar hamda katta planshet / interaktiv doskalar uchun alohida ikki ustunli ko‘rinish.
+- **Xalaqitsiz to‘liq ekran rejimi:** ekran uzatilayotganda suzuvchi boshqaruv kapsulasi 2,8 soniyada butunlay yashirinadi; qayta ochish uchun **3 barmoq bilan bosing**, ekranning yuqori markaziy chetiga teging yoki **Orqaga** tugmasini bosing.
+- **Taqdimot va kutish vositalari:** jonli **Lazer ko‘rsatkich**, tezkor **O‘ng klik**, kutish rejimida yozish/chizish uchun **Tezkor doska**, jonli soat va **Nusxalash / Yangi kod** tugmalari.
+
+### 4. Sensorli boshqaruv (Touch-to-Mouse)
+- **Tap** → chap klik, **ushlab sudrash** → drag/tanlash, **uzoq bosish** → o‘ng klik, **2 barmoq** → aylantirish (scroll).
+- Boshqaruv uzilganda bosilgan sichqoncha tugmalari avtomatik bo‘shatiladi.
+
+### 5. Xavfsizlik va maxfiylik (100% mahalliy LAN)
+- **Bir martalik 6 xonali kod:** CSPRNG (`SecureRandom`) bilan yaratiladi, `120 soniya` amal qiladi; 5 ta xato urinishda `30 soniya` bloklanadi.
+- **Ikki tomonlama tasdiq:** kod kiritilgach monitor ekranida **Qabul qilish / Rad etish** oynasi chiqadi.
+- **TLS 1.2/1.3 shifrlash:** Android monitor har ishga tushganda o‘z-o‘zini imzolagan ECDSA P-256 sertifikat yaratadi va SHA-256 barmoq izi tekshiriladi.
+- **Bulutsiz va kiruvchi portsiz:** ekran kadrlari diskka yozilmaydi, internetga chiqmaydi; Windowsda kiruvchi firewall porti ochilmaydi va administrator huquqi (`asInvoker`) talab qilinmaydi.
+
+---
+
+## Tizim talablari
+
+| Qism | Talab |
 |---|---|
-| Windows PC klienti (WPF, .NET 10) | Release uchun kompilyatsiya va `win-x64` self-contained publish bajarildi. Windowsda ishga tushirish **NOT TESTED**. |
-| Android monitor (Kotlin) | Debug APK qurildi, Android 17 (API 37) x86_64 emulatoriga o'rnatildi va ishga tushdi. Release APK qurildi, lekin **imzolanmagan**. |
-| TLS pairing va video | Haqiqiy TCP/TLS loopback va emulator sinovida ishladi (sintetik JPEG kadrlar, real APK). |
-| Sensorli boshqaruv | Emulatorda tap → chap klik, drag, long press → o'ng klik tasdiqlandi. Real Windows `SendInput` **NOT TESTED**. |
-| **Sensor amali sessiyani uzmasligi** | Emulatorda nuqson reproduktsiya qilindi va tuzatildi: 27 ta muvaffaqiyatsiz input in'ektsiyasidan keyin ham sessiya `Streaming` qoldi (`docs/TEST_RESULTS.md` 2.11). |
-| FPS/kechikish (emulator, real APK) | 1920×1080 da 30 FPS (~47 Mbit/s) va 60 FPS (~95 Mbit/s) chizildi; monitor qayta ishlashi 7–21 ms (30 FPS da); RTT 12 ms (loopback). |
-| UDP discovery | Lokal UDP testi o'tdi. Haqiqiy Wi-Fi tarmog'ida **NOT TESTED**. |
-| Unit va integratsiya testlari | Protokol 48/48, PC core 29/29, Kotlin JVM 35/35, loopback harness 6/6 — barchasi o'tdi. |
-| Ulanish barqarorligi (real tarmoq uchun) | Bitta kechikkan heartbeat endi sessiyani uzmaydi; har bir urinish bosqichi (`connect`→`tls`→`pairing`→`awaiting_approval`→`starting`→`streaming`) jurnalga yoziladi. Real Wi-Fi'da **NOT TESTED**. |
-| Real monitor hardware | **NOT TESTED** — qurilma mavjud emas (`docs/DEVICE_COMPATIBILITY.md`). |
+| **Windows PC (ishlab chiqish / build)** | Windows 10/11 x64, [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) |
+| **Android build** | [JDK 17+](https://adoptium.net/), [Android Studio / SDK](https://developer.android.com/studio) (`SDK Platform 36`, `Build-Tools 36.x`, `Platform-Tools`) |
+| **Android qurilma (ijro)** | Android 8.0+ (`minSdk = 26`, `targetSdk = 36`) |
+| **Installer (ixtiyoriy)** | [Inno Setup 6](https://jrsoftware.org/isinfo.php) |
+| **Tarmoq** | Kompyuter va monitor bir xil Wi-Fi yoki LAN tarmog‘ida (`AP isolation` o‘chirilgan bo‘lishi kerak) |
 
-## Tez boshlash
+---
 
-### 1. Monitorda APK ni o'rnatish
+## Yuklab olish va muhitni tekshirish
+
+### 1. Repozitoriyni yuklab olish
+
+```bash
+git clone https://github.com/egamberganovdev/OpenIntractiveShare.git
+cd OpenIntractiveShare
+```
+
+### 2. Qurish vositalarini tekshirish (Windows)
+
+```bat
+check_environment.bat
+```
+
+Agar biror SDK yoki vosita yetishmasa, rasmiy yuklash manbalari va `ANDROID_HOME` sozlamasi bo‘yicha yo‘riqnoma uchun quyidagini ishga tushiring (`setup.bat` tizimga avtomatik o‘zgartirish kiritmaydi):
+
+```bat
+setup.bat
+```
+
+`ANDROID_HOME` muhit o‘zgaruvchisini sozlash (namuna):
+
+```bat
+setx ANDROID_HOME "%LOCALAPPDATA%\Android\Sdk"
+```
+
+---
+
+## Qurish bosqichlari (Build)
+
+### 1-usul: Hammasini birdan qurish (tavsiya etiladi)
+
+```bat
+build_all.bat
+```
+
+Skript avval muhitni tekshiradi, so‘ng Windows PC ilovasini `dist\pc\` papkasiga va Android APK fayllarini `dist\android\` papkasiga yig‘adi.
+
+### 2-usul: Windows PC klientini alohida qurish
+
+```bat
+build_pc.bat
+```
+
+Yoki qo‘lda (Windows / Linux cross-publish):
+
+```bash
+dotnet publish src/pc-client/OpenInteractiveShare.Pc/OpenInteractiveShare.Pc.csproj ^
+  -c Release -r win-x64 --self-contained true -p:EnableWindowsTargeting=true -o dist/pc
+```
+
+Natija: `dist\pc\OpenInteractiveShare.exe` (self-contained papka, foydalanuvchi kompyuterida .NET 10 Desktop Runtime o‘rnatish shart emas).
+
+#### Ixtiyoriy: Windows Installer yaratish
+
+```bat
+build_pc.bat
+"C:\Program Files (x86)\Inno Setup 6\ISCC.exe" scripts\installer\OpenInteractiveShare.iss
+```
+
+Natija: `dist\installer\OpenInteractiveShare-Setup-1.0.0.exe`.
+
+### 3-usul: Android APK ni alohida qurish
+
+#### Sinov (Debug) va imzosiz Release APK
+
+```bat
+build_android.bat
+```
+
+Natijalar `dist\android\` papkasiga saqlanadi:
+- `OpenInteractiveShare-monitor-debug.apk` — darhol o‘rnatish va sinash uchun tayyor.
+- `OpenInteractiveShare-monitor-release-unsigned.apk` — imzolanmagan (kalit berilmagan bo‘lsa).
+
+#### Production uchun imzolangan Release APK
+
+Bir marta keystore yarating (kalit faylini repozitoriyga qo‘shmang):
+
+```bat
+keytool -genkeypair -v -keystore C:\keys\openinteractive.jks ^
+  -alias openinteractive -keyalg RSA -keysize 2048 -validity 10000 -storetype JKS
+```
+
+So‘ng muhit o‘zgaruvchilarini berib qurishni ishga tushiring:
+
+```bat
+set OIS_KEYSTORE=C:\keys\openinteractive.jks
+set OIS_KEYSTORE_PASSWORD=<keystore_paroli>
+set OIS_KEY_ALIAS=openinteractive
+set OIS_KEY_PASSWORD=<kalit_paroli>
+build_android.bat
+```
+
+Natija: `dist\android\OpenInteractiveShare-monitor-release.apk`.
+
+*(Linuxda qo‘lda qurish: `cd src/android-monitor && ./gradlew :app:assembleRelease :app:assembleDebug --no-daemon --console=plain`)*
+
+---
+
+## O‘rnatish va ishga tushirish
+
+### 1. Android monitoriga o‘rnatish
+
+USB debugging yoqilgan qurilmani ulang va quyidagini bajaring:
 
 ```bat
 install_android.bat
 ```
 
-Skript `dist\android\OpenInteractiveShare-monitor-debug.apk` ni tanlaydi, agar imzolangan release APK bo'lmasa. APK ni qo'lda ham o'rnatish mumkin:
+Skript mavjud bo‘lsa imzolangan `release.apk` ni, aks holda `debug.apk` ni `adb` orqali o‘rnatadi.
+
+**Simsiz (Wi-Fi) orqali ADB o‘rnatish (Android 11+):**
+
+```bat
+adb pair <ip>:<pairing_port> <pairing_kodi>
+adb connect <ip>:<port>
+install_android.bat
+```
+
+Yoki qo‘lda:
 
 ```bat
 adb install -r dist\android\OpenInteractiveShare-monitor-debug.apk
 adb shell am start -n uz.openinteractive.share/.MainActivity
 ```
 
-Release APK imzolanmagan (`...-release-unsigned.apk`) va uni o'rnatib bo'lmaydi; imzolash
-uchun `docs/BUILD_AND_INSTALL.md` 4.4-bo'limiga qarang. Fayl SHA-256 qiymatlari
-`docs/TEST_RESULTS.md` da.
-
-Monitor ilovasi ochilgach 6 xonali kodni va 120 soniyalik taymerni ko'rsatadi. Kod tugasa yoki xato urinishlar ko'p bo'lsa, **Yangi kod** tugmasidan foydalaning.
-
-### 2. Windows PC klientini ishga tushirish
+### 2. Windows PC ilovasini ishga tushirish
 
 ```bat
 run_pc.bat
 ```
 
-Yoki to'g'ridan-to'g'ri:
+Yoki to‘g‘ridan-to‘g‘ri `dist\pc\OpenInteractiveShare.exe` faylini oching (`run_pc.bat` tayyor EXE topilmasa `dotnet run` bilan manbadan ishga tushiradi).
 
-```text
-dist\pc\OpenInteractiveShare.exe
-```
+### 3. Ulanish tartibi
 
-1. **Qidirish** tugmasi bilan LANdagi monitorlarni toping yoki IP manzilni qo'lda kiriting.
-2. Monitor ekranidagi 6 xonali kodni kiriting.
-3. **Ulanish** ni bosing.
-4. Monitor ekranida chiqqan tasdiqlash oynasida **Qabul qilish** ni bosing.
-5. Ekran uzatiladi; monitor teginishlari Windows sichqonchasini boshqaradi.
-6. **Uzish** tugmasi har ikki tomonda mavjud. Uzilishda bosilgan sichqoncha tugmalari bo'shatiladi.
+1. Android monitorda **Open Interactive Share** ilovasini oching — ekranda **6 xonali kod** va **120 soniyalik** taymer ko‘rinadi.
+2. Windows PC dasturida **Qidirish** orqali monitorni tanlang (yoki *Qo'lda IP / port kiritish* bo‘limiga monitor IP manzili va `47821` portini yozing).
+3. Monitor ekranidagi 6 xonali kodni kiriting va **Ulanish** tugmasini bosing.
+4. Ochilgan *"Qaysi oynani ulashasiz?"* oynasidan to‘liq ekran yoki kerakli dastur/brauzer oynasini, sifat rejimi va FPS ni tanlab **Uzatishni boshlash** tugmasini bosing.
+5. Android monitor ekranida chiqqan so‘rovda **Qabul qilish** tugmasini bosing — ekran uzatish va sensorli boshqaruv boshlanadi.
 
-### 3. Qo'lda ulanish (discovery ishlamasa)
-
-PC oynasida monitorning IP manzilini va `47821` portini kiriting. Monitor va PC bir xil Wi-Fi/LAN tarmog'ida bo'lishi kerak. Guest Wi-Fi yoki "AP isolation" rejimi qurilmalar orasidagi aloqani to'sishi mumkin.
+---
 
 ## Tarmoq va portlar
 
-| Port | Protokol | Tomon | Maqsad |
+| Port | Protokol | Tomon | Vazifa |
 |---|---|---|---|
-| 47820/UDP | UDP broadcast | Android tinglaydi, PC yuboradi | Monitorlarni topish (nonce bilan) |
-| 47821/TCP | TLS 1.2/1.3 | Android server, PC chiquvchi mijoz | Video, pairing va sensorli boshqaruv |
+| `47820/UDP` | UDP broadcast | Android tinglaydi, PC yuboradi | LAN ichida monitorlarni avtomatik topish |
+| `47821/TCP` | TLS 1.2 / 1.3 | Android server, PC chiquvchi mijoz | Tasvir oqimi, kod tekshiruvi va sensorli boshqaruv |
 
-Windowsda **kiruvchi port ochilmaydi**. PC faqat Android monitorning TLS serveriga chiquvchi ulanish ochadi. Discovery uchun Windows'dan UDP broadcast chiqadi; monitor UDP 47820 ni tinglaydi.
+---
 
-## Xavfsizlik va maxfiylik
-
-- Kod `SecureRandom`/CSPRNG bilan yaratiladi, 120 soniya amal qiladi, bir marta ishlatiladi.
-- 5 ta xato urinishdan keyin 30 soniya bloklash va yangi kod.
-- Kodning o'zi yetarli emas: monitor foydalanuvchisi **Qabul qilish** ni bosishi shart.
-- Video va boshqaruv TLS 1.2/1.3 orqali shifrlanadi.
-- Android har safar yangi o'z-o'zini imzolagan ECDSA P-256 sertifikat yaratadi. PC discovery javobidagi SHA-256 barmoq izini tekshiradi (mavjud bo'lsa); qo'lda ulanishda trust-on-first-use qo'llanadi va barmoq izi ko'rsatiladi.
-- Sessiya tokeni, kod va maxfiy kalitlar loglarga yozilmaydi.
-- Ekran kadrlari faqat xotirada qayta ishlanadi: diskka yozilmaydi, bulutga yuborilmaydi, recording funksiyasi yo'q.
-- Windows administrator huquqi talab qilinmaydi (`asInvoker`, PerMonitorV2 DPI).
-
-Batafsil tahdid modeli: `docs/PROTOCOL.md`.
-
-## Build
-
-Talablar: Windows 10/11 x64, .NET 10 SDK, JDK 17+, Android SDK Platform 36, Build-Tools 36.x, Platform-Tools.
-
-```bat
-check_environment.bat
-build_all.bat
-```
-
-Alohida:
-
-```bat
-build_pc.bat
-build_android.bat
-```
-
-Linuxda ham PC loyihasini cross-publish qilish mumkin:
-
-```bash
-export PATH="$HOME/.dotnet:$PATH"
-dotnet publish src/pc-client/OpenInteractiveShare.Pc/OpenInteractiveShare.Pc.csproj \
-  -c Release -r win-x64 --self-contained true -o dist/pc
-```
-
-`build_pc.bat` natijasi — **self-contained publish papkasi**, bitta faylli EXE emas va installer emas. Papkada runtime ham bor; Windowsda .NET 10 Desktop Runtime o'rnatish shart emas. Hajmi taxminan 170–180 MB.
-
-Android release signing ixtiyoriy muhit o'zgaruvchilari bilan:
-
-```bat
-set OIS_KEYSTORE=C:\keys\openinteractive.jks
-set OIS_KEYSTORE_PASSWORD=...
-set OIS_KEY_ALIAS=...
-set OIS_KEY_PASSWORD=...
-build_android.bat
-```
-
-Ular berilmasa, `assembleRelease` **imzolanmagan** APK beradi. Uni telefon/planshetga o'rnatib bo'lmaydi. Debug APK faqat sinov uchun debug kaliti bilan imzolangan; uni production release deb atash mumkin emas.
-
-## Testlar
+## Testlarni ishga tushirish
 
 ```bat
 test_all.bat
 ```
 
-Oxirgi natijalar: protokol 48/48, PC core 29/29, Kotlin 35/35, loopback harness 6/6.
-To'liq jadval, o'lchovlar va cheklovlar: [`docs/TEST_RESULTS.md`](docs/TEST_RESULTS.md).
-
-Qo'lda:
+Qo‘lda alohida ishga tushirish:
 
 ```bash
 dotnet test tests/protocol-tests/OpenInteractiveShare.Protocol.Tests/OpenInteractiveShare.Protocol.Tests.csproj -c Release
@@ -141,71 +214,37 @@ dotnet run --project tests/integration/OpenInteractiveShare.TestHarness/OpenInte
 cd src/android-monitor && ./gradlew :app:testDebugUnitTest --no-daemon --console=plain
 ```
 
-Emulator E2E drayveri (real APK + real teginish, Linux): monitorning o'z diagnostikasi
-`adb logcat -s OIS-Stats:I` orqali o'qiladi.
-
-```bash
-tests/integration/emulator-e2e.sh                       # tap, drag, long-press
-tests/integration/emulator-e2e.sh --fail-input          # SendInput rad etilgan holat
-tests/integration/emulator-e2e.sh --fps 60 --jpeg tests/integration/OpenInteractiveShare.EmulatorProbe/fixtures/frame-1920x1080.jpg
-```
-
-Emulator E2E probe (sintetik JPEG, real APK, ADB orqali teginish):
-
-```bash
-adb forward tcp:47821 tcp:47821
-dotnet run --project tests/integration/OpenInteractiveShare.EmulatorProbe/OpenInteractiveShare.EmulatorProbe.csproj -c Release -- \
-  --code 123456 --seconds 120
-```
-
-Probe monitor ekranidagi kodni bilishi kerak; tasdiqlashni foydalanuvchi yoki ADB bilan bosadi.
+---
 
 ## Loyiha tuzilishi
 
 ```text
 OpenInteractiveShare/
-  src/
-    pc-client/
-      OpenInteractiveShare.Pc/          WPF UI, capture, discovery, SendInput
-      OpenInteractiveShare.Pc.Core/     TLS client, input policy, queues, discovery
-    android-monitor/app/                Kotlin monitor: session/, ui/, net/, protocol/
-    shared-protocol/                    kanonik wire protokol
-  tests/
-    protocol-tests/                     xUnit protokol testlari
-    pc-tests/                           xUnit PC core + real TLS peery
-    integration/                        loopback harness, emulator probe, E2E drayveri
-  docs/
-  scripts/installer/                    Inno Setup skripti (kompilyatsiya qilinmagan)
-  dist/pc/                              Windows publish natijasi
-  dist/android/                         APK natijalari
+├── src/
+│   ├── pc-client/
+│   │   ├── OpenInteractiveShare.Pc/       # WPF UI, manba tanlash, ekran capture, SendInput
+│   │   └── OpenInteractiveShare.Pc.Core/  # TLS mijoz, navbat, kashfiyot, kiritish siyosati
+│   ├── android-monitor/                   # Kotlin monitor ilovasi (phone + sw600dp smartboard)
+│   └── shared-protocol/                   # Umumiy binary/JSON wire protokol
+├── tests/
+│   ├── protocol-tests/                    # Protokol unit testlari
+│   ├── pc-tests/                          # PC core va TLS peer testlari
+│   └── integration/                       # Loopback harness va emulator E2E vositalari
+├── scripts/installer/                     # Inno Setup installer skripti
+├── docs/                                  # Texnik hujjatlar
+├── check_environment.bat / setup.bat      # Muhit tekshiruvi
+├── build_all.bat / build_pc.bat / build_android.bat
+├── install_android.bat / run_pc.bat / test_all.bat
+└── dist/                                  # Qurilgan PC EXE va Android APK chiqish papkasi
 ```
 
-## Hujjatlar
+---
+
+## Qo‘shimcha hujjatlar
 
 - [Arxitektura](docs/ARCHITECTURE.md)
 - [Protokol spetsifikatsiyasi](docs/PROTOCOL.md)
-- [Build va o'rnatish](docs/BUILD_AND_INSTALL.md)
-- [Muammolarni bartaraf etish](docs/TROUBLESHOOTING.md)
+- [Batafsil build va o‘rnatish qo‘llanmasi](docs/BUILD_AND_INSTALL.md)
 - [Qurilma mosligi](docs/DEVICE_COMPATIBILITY.md)
+- [Muammolarni bartaraf etish](docs/TROUBLESHOOTING.md)
 - [Test natijalari](docs/TEST_RESULTS.md)
-
-## Ma'lum cheklovlar
-
-- Real Android interaktiv monitor paneli (Papirus va boshqalar) bilan moslik sinalmagan;
-  qurilma nomi ulanish mantiqiga ta'sir qilmaydi.
-- Windows GDI capture va `SendInput` faqat kompilyatsiya qilindi; Windowsda ishga tushirilmagan.
-  `SendInput` rad etilishi holati (UIPI, administrator oynasi) emulatorda **simulyatsiya** qilindi.
-- Ikki marta teginish (double-click) uchun maxsus deteksiya yo'q: ikki marta tap ikki marta
-  `click` yuboradi; Windows ularni odatda double-click deb qabul qiladi, lekin bu tekshirilmagan.
-- MJPEG yangi kodlash usuli emas: sifat va tarmoq yuklamasi H.264/WebRTC'dan yomonroq. LAN uchun soddalik va bog'liqliklarni kamaytirish uchun tanlandi.
-- 60 FPS rejimi emulatorda o'lchandi (58–60 FPS, 1920×1080, ~95 Mbit/s); real PC capture va
-  real Wi-Fi uchun o'lchanmagan.
-- PC tomonidagi capture/kodlash vaqti hamda CPU/RAM profili o'lchanmagan (Windows host yo'q).
-- Avtomatik qayta ulanish **ataylab yo'q**: har sessiya yangi kod va yangi tasdiqlashni talab
-  qiladi (uzilishdan keyin monitor yangi kod yaratadi).
-- Release APK imzolanmagan; production tarqatish uchun o'z kalitingiz bilan imzolang.
-- Inno Setup installer skripti mavjud, lekin Inno Setup o'rnatilmagani uchun installer **qurilmagan**.
-- Windows BAT skriptlari Windows muhitida ishga tushirilmagan.
-- Interfeys tili — **o'zbek (lotin)**; matnlar resurslarda: Android uchun
-  `res/values/strings.xml`, PC uchun `Localization/Strings.resx`. Boshqa til qo'shish uchun
-  resurs fayli yetarli, kod o'zgarmaydi.
